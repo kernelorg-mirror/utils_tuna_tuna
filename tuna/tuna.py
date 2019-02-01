@@ -255,7 +255,7 @@ def move_threads_to_cpu(cpus, pid_list, set_affinity_warning = None,
                                 # process died
                                 continue
                         elif e.args[0] == errno.EINVAL: # unmovable thread)
-                                print("thread %(pid)d cannot be moved as requested" %{'pid':pid}, file=stderr)
+                                print("thread %(pid)d cannot be moved as requested" %{'pid':pid}, file=sys.stderr)
                                 continue
                         raise e
         return changed
