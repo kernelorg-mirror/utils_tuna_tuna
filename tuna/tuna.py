@@ -4,6 +4,7 @@
 import copy, ethtool, errno, os, procfs, re, schedutils, sys, shlex
 from . import help
 import fnmatch
+import platform
 from procfs import utilist
 
 try:
@@ -317,9 +318,24 @@ def affinity_remove_cpus(affinity, cpus, nr_cpus):
                 affinity = list(set(affinity) - set(cpus))
         return affinity
 
+# True if machine is s390 or s390x
+def is_s390():
+    machine = platform.machine()
+    if re.search('s390', machine):
+        return True
+    else:
+        return False
+
 # Shound be moved to python_linux_procfs.interrupts, shared with interrupts.parse_affinity, etc.
 def parse_irq_affinity_filename(filename, nr_cpus):
-        f = open("/proc/irq/%s" % filename)
+        try:
+            f = open("/proc/irq/%s" % filename)
+        except IOError as err:
+            if is_s390():
+                print("This operation is not supported on s390", file=sys.stderr)
+                print("tuna: %s" % err, file=sys.stderr)
+                sys.exit(2)
+
         line = f.readline()
         f.close()
         return utilist.bitmasklist(line, nr_cpus)
