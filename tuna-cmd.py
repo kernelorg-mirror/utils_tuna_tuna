@@ -38,7 +38,7 @@ except NameError:
 nr_cpus = None
 ps = None
 irqs = None
-version = "0.14"
+version = "0.14.1"
 
 def usage():
         print(_('Usage: tuna [OPTIONS]'))
