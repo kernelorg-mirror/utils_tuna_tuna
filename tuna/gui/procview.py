@@ -2,7 +2,12 @@ import gi
 gi.require_version("Gtk", "3.0")
 
 from tuna import tuna, gui
-import gobject, gtk, procfs, re, schedutils
+from gi.repository import GObject
+from gi.repository import Gtk
+import procfs
+import re
+import schedutils
+
 try:
 	import perf
 except:

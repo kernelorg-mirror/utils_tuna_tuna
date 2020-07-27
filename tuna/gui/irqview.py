@@ -1,12 +1,18 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 
-import gi
 from functools import reduce
+
+import gi
 gi.require_version("Gtk", "3.0")
 
 from tuna import tuna, gui
-import ethtool, gobject, gtk, os, procfs, schedutils
+import ethtool
+from gi.repository import GObject
+from gi.repository import Gtk
+import os
+import procfs
+import schedutils
 
 class irq_druid:
 

@@ -1,7 +1,11 @@
 import gi
 gi.require_version("Gtk", "3.0")
 
-import gobject, gtk, pango, procfs, schedutils
+from gi.repository import GObject
+from gi.repository import Gtk
+from gi.repository import Pango
+import procfs
+import schedutils
 from tuna import tuna
 
 class list_store_column:

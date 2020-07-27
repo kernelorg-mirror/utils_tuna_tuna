@@ -1,11 +1,16 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 
-import gi
 from functools import reduce
-gi.require_version("Gtk", "3.0")
 
-import gtk, gobject, math, os, procfs, schedutils
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+from gi.repository import GObject
+import math
+import os
+import procfs
+import schedutils
 from tuna import sysfs, tuna, gui
 
 def set_affinity_warning(tid, affinity):
