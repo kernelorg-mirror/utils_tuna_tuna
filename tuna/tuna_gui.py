@@ -9,8 +9,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
-import gobject
-import gtk.glade
+from gi.repository import GObject
+import Gtk.glade
 from gtk import ListStore
 from .gui.cpuview import cpuview
 from .gui.irqview import irqview
@@ -28,8 +28,8 @@ class main_gui:
         global tuna_glade
 
         (app, localedir) = ('tuna', '/usr/share/locale')
-        gtk.glade.bindtextdomain(app, localedir)
-        gtk.glade.textdomain(app)
+        Gtk.glade.bindtextdomain(app, localedir)
+        Gtk.glade.textdomain(app)
 
         if self.check_root():
             sys.exit(1)
@@ -37,7 +37,7 @@ class main_gui:
             tuna_glade = "%s/tuna_gui.glade" % dir
             if os.access(tuna_glade, os.F_OK):
                 break
-        self.wtree = gtk.glade.XML(tuna_glade, "mainbig_window", "tuna")
+        self.wtree = Gtk.glade.XML(tuna_glade, "mainbig_window", "tuna")
         self.ps = procfs.pidstats()
         self.irqs = procfs.interrupts()
         self.window = self.wtree.get_widget("mainbig_window")
@@ -102,16 +102,16 @@ class main_gui:
 
         self.ps.reload_threads()
         self.show()
-        self.timer = gobject.timeout_add(2500, self.refresh)
+        self.timer = GObject.timeout_add(2500, self.refresh)
         try:
-            self.icon = gtk.status_icon_new_from_stock(gtk.STOCK_PREFERENCES)
+            self.icon = Gtk.status_icon_new_from_stock(Gtk.STOCK_PREFERENCES)
             self.icon.connect("activate", self.on_status_icon_activate)
             self.icon.connect("popup-menu", self.on_status_icon_popup_menu)
         except AttributeError:
             # Old pygtk2
             pass
-        pixbuf = self.window.render_icon(gtk.STOCK_PREFERENCES,
-                                         gtk.ICON_SIZE_SMALL_TOOLBAR)
+        pixbuf = self.window.render_icon(Gtk.STOCK_PREFERENCES,
+                                         Gtk.IconSize.SMALL_TOOLBAR)
         self.window.set_icon(pixbuf)
 
         def on_status_icon_activate(self, status_icon):
@@ -121,9 +121,9 @@ class main_gui:
                 self.window.present()
 
         def on_status_icon_popup_menu(self, icon, event_button, event_time):
-            menu = gtk.Menu()
+            menu = Gtk.Menu()
 
-            quit = gtk.MenuItem("_Quit")
+            quit = Gtk.MenuItem("_Quit")
             menu.add(quit)
             quit.connect_object('activate', self.on_mainbig_window_delete_event, icon)
             quit.show()
@@ -131,7 +131,7 @@ class main_gui:
             menu.popup(None, None, None, event_button, event_time)
 
         def on_mainbig_window_delete_event(self, obj, event=None):
-            gtk.main_quit()
+            Gtk.main_quit()
 
         def show(self):
             self.cpuview.refresh()
@@ -168,4 +168,4 @@ class main_gui:
                     os.mkdir("/root/.local/share/")
 
         def run(self):
-            gtk.main()
+            Gtk.main()
