@@ -1,9 +1,8 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 
-import os
-import procfs
 import sys
+import os
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -11,13 +10,15 @@ from gi.repository import Gtk
 
 from gi.repository import GObject
 import Gtk.glade
-from gtk import ListStore
+from Gtk import ListStore
 from .gui.cpuview import cpuview
 from .gui.irqview import irqview
 from .gui.procview import procview
 from .gui.commonview import commonview
 from .gui.profileview import profileview
 from .config import Config
+
+import procfs
 
 tuna_glade_dirs = [".", "tuna", "/usr/share/tuna"]
 tuna_glade = None

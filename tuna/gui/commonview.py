@@ -1,5 +1,5 @@
-import pygtk
-import gtk
+import gi
+from gi.repository import Gtk
 from tuna import tuna, gui
 
 class commonview:
@@ -32,8 +32,8 @@ class commonview:
 			catCntr = 0
 			contentCntr = 0
 			self.contentTable.resize(row+3,2)
-			self.contentTable.attach(self.ctrl,0,2,1,2,gtk.FILL,gtk.FILL)
-			self.contentTable.attach(self.selector,0,2,0,1,gtk.FILL,gtk.FILL)
+			self.contentTable.attach(self.ctrl,0,2,1,2,Gtk.AttachOptions.FILL,Gtk.AttachOptions.FILL)
+			self.contentTable.attach(self.selector,0,2,0,1,Gtk.AttachOptions.FILL,Gtk.AttachOptions.FILL)
 			cur = self.profileview.configFileCombo.get_model()
 			for val in cur:
 				if val[0] == self.config.cacheFileName:
@@ -47,8 +47,8 @@ class commonview:
 					except TypeError as e:
 						pass
 			while catCntr < catListlenght:
-				frames[catCntr] = gtk.Frame()
-				tLabel = gtk.Label('<b>'+self.config.categories[catCntr]+'</b>')
+				frames[catCntr] = Gtk.Frame()
+				tLabel = Gtk.Label(label='<b>'+self.config.categories[catCntr]+'</b>')
 				tLabel.set_use_markup(True)
 				frames[catCntr].set_label_widget(tLabel)
 				frameContent[catCntr] = {}
@@ -58,39 +58,39 @@ class commonview:
 				currentCol = catCntr%2
 				currentRow = (catCntr/2)+2
 				if len(self.config.ctlParams[catCntr]) > 0:
-					frameContent[catCntr]['table'] = gtk.Table(len(self.config.ctlParams[catCntr]),2,False)
+					frameContent[catCntr]['table'] = Gtk.Table(len(self.config.ctlParams[catCntr]),2,False)
 				else:
-					frameContent[catCntr]['table'] = gtk.Table(1,2,False)
+					frameContent[catCntr]['table'] = Gtk.Table(1,2,False)
 				contentCntr = 0
 				for val in sorted(self.config.ctlParams[catCntr], key=str.lower):
 					if self.config.getSystemValue(val) != self.config.ctlParams[catCntr][val]:
 						star = "*"
 					else:
 						star = ""
-					frameContent[catCntr]['labels'][contentCntr] = gtk.Label(self.config.originalToAlias(val)+star)
+					frameContent[catCntr]['labels'][contentCntr] = Gtk.Label(label=self.config.originalToAlias(val)+star)
 					frameContent[catCntr]['labels'][contentCntr].set_alignment(0,0.5)
 					frameContent[catCntr]['tooltips'][contentCntr] = tuna.proc_sys_help(val)
 					if len(frameContent[catCntr]['tooltips'][contentCntr]):
 						frameContent[catCntr]['labels'][contentCntr].set_tooltip_text(frameContent[catCntr]['tooltips'][contentCntr])
 					if val in self.config.ctlGuiParams[catCntr]:
 						# scale control
-						frameContent[catCntr]['texts'][contentCntr] = gtk.HScale()
+						frameContent[catCntr]['texts'][contentCntr] = Gtk.HScale()
 						frameContent[catCntr]['texts'][contentCntr].set_range(self.config.ctlGuiParams[catCntr][val][0], self.config.ctlGuiParams[catCntr][val][1])
-						frameContent[catCntr]['texts'][contentCntr].set_update_policy(gtk.UPDATE_CONTINUOUS)
+						frameContent[catCntr]['texts'][contentCntr].set_update_policy(Gtk.UPDATE_CONTINUOUS)
 						frameContent[catCntr]['texts'][contentCntr].set_value(int(self.config.ctlParams[catCntr][val]))
 						frameContent[catCntr]['texts'][contentCntr].set_digits(0)
 					else:
 						# input field
-						frameContent[catCntr]['texts'][contentCntr] = gtk.Entry(256)
+						frameContent[catCntr]['texts'][contentCntr] = Gtk.Entry(256)
 						frameContent[catCntr]['texts'][contentCntr].set_alignment(0)
 						frameContent[catCntr]['texts'][contentCntr].set_text(self.config.ctlParams[catCntr][val])
 					frameContent[catCntr]['texts'][contentCntr].connect("button-release-event", self.checkStar, catCntr, contentCntr, val, frameContent[catCntr]['labels'][contentCntr])
 					frameContent[catCntr]['texts'][contentCntr].connect("focus-out-event", self.checkStar, catCntr,contentCntr,val, frameContent[catCntr]['labels'][contentCntr])
-					frameContent[catCntr]['table'].attach(frameContent[catCntr]['labels'][contentCntr],0,1,contentCntr,contentCntr+1,gtk.FILL,xpadding=5)
+					frameContent[catCntr]['table'].attach(frameContent[catCntr]['labels'][contentCntr],0,1,contentCntr,contentCntr+1,Gtk.AttachOptions.FILL,xpadding=5)
 					frameContent[catCntr]['table'].attach(frameContent[catCntr]['texts'][contentCntr],1,2,contentCntr,contentCntr+1,xpadding=10)
 					contentCntr = contentCntr+1
 				frames[catCntr].add(frameContent[catCntr]['table'])
-				self.contentTable.attach(frames[catCntr],currentCol,currentCol+1,currentRow,currentRow+1,gtk.FILL | gtk.EXPAND,gtk.FILL,1,1)
+				self.contentTable.attach(frames[catCntr],currentCol,currentCol+1,currentRow,currentRow+1,Gtk.AttachOptions.FILL | Gtk.AttachOptions.EXPAND,Gtk.AttachOptions.FILL,1,1)
 				catCntr = catCntr+1
 			self.ctrl.set_padding(5,5,0,5)
 			self.contentTable.set_border_width(5)
@@ -151,9 +151,9 @@ class commonview:
 			self.config.applyChanges(self.config.backup)
 			self.updateCommonView()
 		except:
-			dialog = gtk.MessageDialog(None,
-					gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-					gtk.MESSAGE_WARNING, gtk.BUTTONS_OK,
+			dialog = Gtk.MessageDialog(None,
+					Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+					Gtk.MessageType.WARNING, Gtk.ButtonsType.OK,
 					_("Backup not found, this button is useable after click on apply"))
 			ret = dialog.run()
 			dialog.destroy()
@@ -168,25 +168,25 @@ class commonview:
 
 	def on_saveTunedChanges_clicked(self,widget):
 		if not self.config.checkTunedDaemon():
-			dialog = gtk.MessageDialog(None,gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-						gtk.MESSAGE_WARNING, gtk.BUTTONS_OK, _("Tuned daemon undetected!\nFor this function you must have installed Tuned daemon."))
+			dialog = Gtk.MessageDialog(None,Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+						Gtk.MessageType.WARNING, Gtk.ButtonsType.OK, _("Tuned daemon undetected!\nFor this function you must have installed Tuned daemon."))
 			ret = dialog.run()
 			dialog.destroy()
 			return False
-		dialog = gtk.MessageDialog(None,
-			   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-			   gtk.MESSAGE_WARNING, gtk.BUTTONS_YES_NO,
+		dialog = Gtk.MessageDialog(None,
+			   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+			   Gtk.MessageType.WARNING, Gtk.ButtonsType.YES_NO,
 			   _("This function can create new profile for tuned daemon and apply config permanently after reboot.\nProfile will be permanently saved and rewrite all old profiles created by tuna!\nUsing this only if you know that config cant corrupt your system!\nRealy can do it?"))
 		ret = dialog.run()
 		dialog.destroy()
-		if ret == gtk.RESPONSE_NO:
+		if ret == Gtk.ResponseType.NO:
 			return False
 		try:
 			ret = self.guiSnapshot()
 			self.config.saveTuned(ret)
 		except RuntimeError as e:
-			dialog = gtk.MessageDialog(None, gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-				gtk.MESSAGE_ERROR, gtk.BUTTONS_OK,str(e))
+			dialog = Gtk.MessageDialog(None, Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+				Gtk.MessageType.ERROR, Gtk.ButtonsType.OK,str(e))
 			ret = dialog.run()
 			dialog.destroy()
 		self.profileview.setProfileFileList()
@@ -199,27 +199,27 @@ class commonview:
 		err = self.config.checkConfigFile(self.config.config['root']+ret[1])
 		if err != '':
 			self.restoreConfig = True
-			dialog = gtk.MessageDialog(None,
-				gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-				gtk.MESSAGE_WARNING, gtk.BUTTONS_YES_NO,
+			dialog = Gtk.MessageDialog(None,
+				Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+				Gtk.MessageType.WARNING, Gtk.ButtonsType.YES_NO,
 				_("Config file contain errors: \n%s\nRun autocorrect?") % _(err))
 			dlgret = dialog.run()
 			dialog.destroy()
-			if dlgret == gtk.RESPONSE_YES:
+			if dlgret == Gtk.ResponseType.YES:
 				self.config.fixConfigFile(self.config.config['root'] + ret[1])
 				err = self.config.checkConfigFile(self.config.config['root'] + ret[1])
 				if err != '':
-					dialog = gtk.MessageDialog(None,
-						gtk.DIALOG_DESTROY_WITH_PARENT,
-						gtk.MESSAGE_ERROR, gtk.BUTTONS_OK,
+					dialog = Gtk.MessageDialog(None,
+						Gtk.DialogFlags.DESTROY_WITH_PARENT,
+						Gtk.MessageType.ERROR, Gtk.ButtonsType.OK,
 						_("Config file contain errors: \n%s\nAutocorrect failed!") % _(err))
 					dialog.run()
 					dialog.destroy()
 					self.restoreConfig = True
 				else:
-					dialog = gtk.MessageDialog(None,
-						gtk.DIALOG_DESTROY_WITH_PARENT,
-						gtk.MESSAGE_INFO, gtk.BUTTONS_OK,
+					dialog = Gtk.MessageDialog(None,
+						Gtk.DialogFlags.DESTROY_WITH_PARENT,
+						Gtk.MessageType.INFO, Gtk.ButtonsType.OK,
 						_("Autocorrect OK"))
 					dialog.run()
 					dialog.destroy()

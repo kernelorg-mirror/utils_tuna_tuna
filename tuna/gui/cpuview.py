@@ -1,18 +1,18 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 
-import pygtk
+import gi
 from functools import reduce
-pygtk.require("2.0")
+gi.require_version("Gtk", "3.0")
 
 import gtk, gobject, math, os, procfs, schedutils
 from tuna import sysfs, tuna, gui
 
 def set_affinity_warning(tid, affinity):
-        dialog = gtk.MessageDialog(None,
-                                   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-                                   gtk.MESSAGE_WARNING,
-                                   gtk.BUTTONS_OK,
+        dialog = Gtk.MessageDialog(None,
+                                   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+                                   Gtk.MessageType.WARNING,
+                                   Gtk.ButtonsType.OK,
                                    _("Couldn't change the affinity of %(tid)d to %(affinity)s!") % \
                                         {"tid": tid, "affinity": affinity})
         dialog.run()
@@ -37,53 +37,53 @@ def drop_handler_move_irqs_to_cpu(cpus, data):
         # in the irqview, now we always refresh.
         return True
 
-class cpu_socket_frame(gtk.Frame):
+class cpu_socket_frame(Gtk.Frame):
 
         ( COL_FILTER, COL_CPU, COL_USAGE ) = list(range(3))
 
         def __init__(self, socket, cpus, creator):
 
                 if creator.nr_sockets > 1:
-                        gtk.Frame.__init__(self, _("Socket %s") % socket)
+                        GObject.GObject.__init__(self, _("Socket %s") % socket)
                 else:
-                        gtk.Frame.__init__(self)
+                        GObject.GObject.__init__(self)
 
                 self.socket = socket
                 self.cpus = cpus
                 self.nr_cpus = len(cpus)
                 self.creator = creator
 
-                self.list_store = gtk.ListStore(gobject.TYPE_BOOLEAN,
-                                                gobject.TYPE_UINT,
-                                                gobject.TYPE_UINT)
+                self.list_store = Gtk.ListStore(GObject.TYPE_BOOLEAN,
+                                                GObject.TYPE_UINT,
+                                                GObject.TYPE_UINT)
 
-                self.treeview = gtk.TreeView(self.list_store)
+                self.treeview = Gtk.TreeView(self.list_store)
 
                 # Filter column
-                renderer = gtk.CellRendererToggle()
+                renderer = Gtk.CellRendererToggle()
                 renderer.connect('toggled', self.filter_toggled, self.list_store)
-                column = gtk.TreeViewColumn(_('Filter'), renderer, active = self.COL_FILTER)
+                column = Gtk.TreeViewColumn(_('Filter'), renderer, active = self.COL_FILTER)
                 self.treeview.append_column(column)
 
                 # CPU# column
-                column = gtk.TreeViewColumn(_('CPU'), gtk.CellRendererText(),
+                column = Gtk.TreeViewColumn(_('CPU'), Gtk.CellRendererText(),
                                             text = self.COL_CPU)
                 self.treeview.append_column(column)
 
                 # CPU usage column
                 try:
-                        column = gtk.TreeViewColumn(_('Usage'), gtk.CellRendererProgress(),
+                        column = Gtk.TreeViewColumn(_('Usage'), Gtk.CellRendererProgress(),
                                                     text = self.COL_USAGE, value = self.COL_USAGE)
                 except:
                         # CellRendererProgress needs pygtk2 >= 2.6
-                        column = gtk.TreeViewColumn(_('Usage'), gtk.CellRendererText(),
+                        column = Gtk.TreeViewColumn(_('Usage'), Gtk.CellRendererText(),
                                                     text = self.COL_USAGE)
                 self.treeview.append_column(column)
 
                 self.add(self.treeview)
 
                 self.treeview.enable_model_drag_dest(gui.DND_TARGETS,
-                                                     gtk.gdk.ACTION_DEFAULT)
+                                                     Gdk.DragAction.DEFAULT)
                 self.treeview.connect("drag_data_received",
                                        self.on_drag_data_received_data)
                 self.treeview.connect("button_press_event",
@@ -92,8 +92,8 @@ class cpu_socket_frame(gtk.Frame):
                 self.drop_handlers = { "pid": (drop_handler_move_threads_to_cpu, self.creator.procview),
                                        "irq": (drop_handler_move_irqs_to_cpu, self.creator.irqview), }
 
-                self.drag_dest_set(gtk.DEST_DEFAULT_ALL, gui.DND_TARGETS,
-                                   gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_MOVE)
+                self.drag_dest_set(Gtk.DestDefaults.ALL, gui.DND_TARGETS,
+                                   Gdk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
                 self.connect("drag_data_received",
                              self.on_frame_drag_data_received_data)
 
@@ -187,20 +187,20 @@ class cpu_socket_frame(gtk.Frame):
                 self.creator.include_cpus(cpus)
 
         def on_cpu_socket_frame_button_press_event(self, treeview, event):
-                if event.type != gtk.gdk.BUTTON_PRESS or event.button != 3:
+                if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
                         return
 
                 self.last_x = int(event.x)
                 self.last_y = int(event.y)
 
-                menu = gtk.Menu()
+                menu = Gtk.Menu()
 
-                include = gtk.MenuItem(_("I_nclude CPU"))
-                isolate = gtk.MenuItem(_("_Isolate CPU"))
+                include = Gtk.MenuItem(_("I_nclude CPU"))
+                isolate = Gtk.MenuItem(_("_Isolate CPU"))
                 if self.creator.nr_sockets > 1:
-                        include_socket = gtk.MenuItem(_("I_nclude CPU Socket"))
-                        isolate_socket = gtk.MenuItem(_("_Isolate CPU Socket"))
-                restore = gtk.MenuItem(_("_Restore CPU"))
+                        include_socket = Gtk.MenuItem(_("I_nclude CPU Socket"))
+                        isolate_socket = Gtk.MenuItem(_("_Isolate CPU Socket"))
+                restore = Gtk.MenuItem(_("_Restore CPU"))
 
                 menu.add(include)
                 menu.add(isolate)
@@ -263,7 +263,7 @@ class cpuview:
                 if self.nr_sockets > 1:
                         columns = math.ceil(math.sqrt(self.nr_sockets))
                         rows = math.ceil(self.nr_sockets / columns)
-                        box = gtk.HBox()
+                        box = Gtk.HBox()
                         vbox.pack_start(box, True, True)
                 else:
                         box = vbox
@@ -277,7 +277,7 @@ class cpuview:
                         self.socket_frames[socket_id] = frame
                         if self.nr_sockets > 1:
                                 if column == columns:
-                                        box = gtk.HBox()
+                                        box = Gtk.HBox()
                                         vbox.pack_start(box, True, True)
                                         column = 1
                                 else:
@@ -302,7 +302,7 @@ class cpuview:
                 vpaned.set_position(int(height))
                 hpaned.set_position(int(width))
 
-                self.timer = gobject.timeout_add(3000, self.refresh)
+                self.timer = GObject.timeout_add(3000, self.refresh)
 
         def isolate_cpus(self, cpus):
                 self.previous_pid_affinities, \

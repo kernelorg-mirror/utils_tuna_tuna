@@ -1,5 +1,5 @@
-import pygtk
-pygtk.require("2.0")
+import gi
+gi.require_version("Gtk", "3.0")
 
 from tuna import tuna, gui
 import gobject, gtk, procfs, re, schedutils
@@ -21,10 +21,10 @@ class process_druid:
 		self.pid = pid
 		self.pid_info = pid_info
 		self.nr_cpus = nr_cpus
-		self.window = gtk.glade.XML(gladefile, "set_process_attributes", "tuna")
+		self.window = Gtk.glade.XML(gladefile, "set_process_attributes", "tuna")
 		self.dialog = self.window.get_widget("set_process_attributes")
-		pixbuf = self.dialog.render_icon(gtk.STOCK_PREFERENCES,
-						 gtk.ICON_SIZE_SMALL_TOOLBAR)
+		pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
+						 Gtk.IconSize.SMALL_TOOLBAR)
 		self.dialog.set_icon(pixbuf)
 		event_handlers = { "on_cmdline_regex_changed" : self.on_cmdline_regex_changed,
 				   "on_affinity_text_changed" : self.on_affinity_text_changed,
@@ -69,12 +69,12 @@ class process_druid:
 	def create_matching_process_model(self, processes):
 		labels = [ "PID", "Name" ]
 
-		self.process_list_store = gtk.ListStore(gobject.TYPE_UINT,
-							gobject.TYPE_STRING)
-		renderer = gtk.CellRendererText()
+		self.process_list_store = Gtk.ListStore(GObject.TYPE_UINT,
+							GObject.TYPE_STRING)
+		renderer = Gtk.CellRendererText()
 
 		for col in range(len(labels)):
-			column = gtk.TreeViewColumn(labels[col], renderer, text = col)
+			column = Gtk.TreeViewColumn(labels[col], renderer, text = col)
 			column.set_sort_column_id(col)
 			processes.append_column(column)
 
@@ -82,9 +82,9 @@ class process_druid:
 
 	def create_policy_model(self, policy):
 		( COL_TEXT, COL_SCHED ) = list(range(2))
-		list_store = gtk.ListStore(gobject.TYPE_STRING,
-					   gobject.TYPE_UINT)
-		renderer = gtk.CellRendererText()
+		list_store = Gtk.ListStore(GObject.TYPE_STRING,
+					   GObject.TYPE_UINT)
+		renderer = Gtk.CellRendererText()
 		policy.pack_start(renderer, True)
 		policy.add_attribute(renderer, "text", COL_TEXT)
 		for pol in range(4):
@@ -166,7 +166,7 @@ class process_druid:
 
 	def run(self):
 		changed = False
-		if self.dialog.run() == gtk.RESPONSE_OK:
+		if self.dialog.run() == Gtk.ResponseType.OK:
 			new_policy = int(self.sched_policy.get_active())
 			new_prio = int(self.sched_pri.get_value())
 			new_affinity = self.affinity.get_text()
@@ -201,13 +201,13 @@ class procview:
 	nr_columns = 8
 	( COL_PID, COL_POL, COL_PRI, COL_AFF, COL_VOLCTXT, COL_NONVOLCTXT, COL_CGROUP, COL_CMDLINE ) = list(range(nr_columns))
 	columns = (gui.list_store_column(_("PID")),
-		   gui.list_store_column(_("Policy"), gobject.TYPE_STRING),
+		   gui.list_store_column(_("Policy"), GObject.TYPE_STRING),
 		   gui.list_store_column(_("Priority")),
-		   gui.list_store_column(_("Affinity"), gobject.TYPE_STRING),
-		   gui.list_store_column(_("VolCtxtSwitch"), gobject.TYPE_UINT),
-		   gui.list_store_column(_("NonVolCtxtSwitch"), gobject.TYPE_UINT),
-		   gui.list_store_column(_("CGroup"), gobject.TYPE_STRING),
-		   gui.list_store_column(_("Command Line"), gobject.TYPE_STRING))
+		   gui.list_store_column(_("Affinity"), GObject.TYPE_STRING),
+		   gui.list_store_column(_("VolCtxtSwitch"), GObject.TYPE_UINT),
+		   gui.list_store_column(_("NonVolCtxtSwitch"), GObject.TYPE_UINT),
+		   gui.list_store_column(_("CGroup"), GObject.TYPE_STRING),
+		   gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
 	def __init__(self, treeview, ps,
 		     show_kthreads, show_uthreads,
@@ -234,45 +234,45 @@ class procview:
 			pass
 
 		self.columns = (gui.list_store_column(_("PID")),
-						gui.list_store_column(_("Policy"), gobject.TYPE_STRING),
+						gui.list_store_column(_("Policy"), GObject.TYPE_STRING),
 						gui.list_store_column(_("Priority")),
-						gui.list_store_column(_("Affinity"), gobject.TYPE_STRING))
+						gui.list_store_column(_("Affinity"), GObject.TYPE_STRING))
 
 		if self.nr_columns==5:
 			( self.COL_PID, self.COL_POL, self.COL_PRI, self.COL_AFF, self.COL_CMDLINE ) = list(range(self.nr_columns))
-			self.columns = self.columns + (gui.list_store_column(_("Command Line"), gobject.TYPE_STRING))
+			self.columns = self.columns + (gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
 		elif self.nr_columns==6:
 			( self.COL_PID, self.COL_POL, self.COL_PRI, self.COL_AFF, self.COL_CGROUP, self.COL_CMDLINE ) = list(range(self.nr_columns))
-			self.columns = self.columns + (gui.list_store_column(_("CGroup"), gobject.TYPE_STRING),
-										   gui.list_store_column(_("Command Line"), gobject.TYPE_STRING))
+			self.columns = self.columns + (gui.list_store_column(_("CGroup"), GObject.TYPE_STRING),
+										   gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
 		elif self.nr_columns==7:
 			( self.COL_PID, self.COL_POL, self.COL_PRI, self.COL_AFF, self.COL_VOLCTXT,
 				self.NONVOLCTXT, self.COL_CMDLINE ) = list(range(self.nr_columns))
-			self.columns = self.columns + (gui.list_store_column(_("VolCtxtSwitch"), gobject.TYPE_UINT),
-										   gui.list_store_column(_("NonVolCtxtSwitch"), gobject.TYPE_UINT),
-										   gui.list_store_column(_("Command Line"), gobject.TYPE_STRING))
+			self.columns = self.columns + (gui.list_store_column(_("VolCtxtSwitch"), GObject.TYPE_UINT),
+										   gui.list_store_column(_("NonVolCtxtSwitch"), GObject.TYPE_UINT),
+										   gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
 		elif self.nr_columns==8:
 			( self.COL_PID, self.COL_POL, self.COL_PRI, self.COL_AFF, self.COL_VOLCTXT,
 				self.COL_NONVOLCTXT, self.COL_CGROUP, self.COL_CMDLINE ) = list(range(self.nr_columns))
-			self.columns = self.columns + (gui.list_store_column(_("VolCtxtSwitch"), gobject.TYPE_UINT),
-										   gui.list_store_column(_("NonVolCtxtSwitch"), gobject.TYPE_UINT),
-										   gui.list_store_column(_("CGroup"), gobject.TYPE_STRING),
-										   gui.list_store_column(_("Command Line"), gobject.TYPE_STRING))
+			self.columns = self.columns + (gui.list_store_column(_("VolCtxtSwitch"), GObject.TYPE_UINT),
+										   gui.list_store_column(_("NonVolCtxtSwitch"), GObject.TYPE_UINT),
+										   gui.list_store_column(_("CGroup"), GObject.TYPE_STRING),
+										   gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
-		self.tree_store = gtk.TreeStore(*gui.generate_list_store_columns_with_attr(self.columns))
+		self.tree_store = Gtk.TreeStore(*gui.generate_list_store_columns_with_attr(self.columns))
 		self.treeview.set_model(self.tree_store)
 
 		# Allow selecting multiple rows
 		selection = treeview.get_selection()
-		selection.set_mode(gtk.SELECTION_MULTIPLE)
+		selection.set_mode(Gtk.SelectionMode.MULTIPLE)
 
 		# Allow enable drag and drop of rows
-		self.treeview.enable_model_drag_source(gtk.gdk.BUTTON1_MASK,
+		self.treeview.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK,
 						       gui.DND_TARGETS,
-						       gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_MOVE)
+						       Gdk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
 		self.treeview.connect("drag_data_get", self.on_drag_data_get_data)
 		try:
 			self.treeview.connect("query-tooltip", self.on_query_tooltip)
@@ -280,15 +280,15 @@ class procview:
 			# old versions of pygtk2+ doesn't have this signal
 			pass
 
-		self.renderer = gtk.CellRendererText()
+		self.renderer = Gtk.CellRendererText()
 		for col in range(self.nr_columns):
-			column = gtk.TreeViewColumn(self.columns[col].name,
+			column = Gtk.TreeViewColumn(self.columns[col].name,
 						    self.renderer, text = col)
 			column.add_attribute(self.renderer, "weight",
 					     col + self.nr_columns)
 			column.set_sort_column_id(col)
 			if(col == self.COL_CGROUP):
-				column.set_sizing(gtk.TREE_VIEW_COLUMN_FIXED)
+				column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
 				column.set_fixed_width(130)
 			try:
 				self.treeview.set_tooltip_column(col)
@@ -348,7 +348,7 @@ class procview:
 		self.evlist.mmap()
 		self.pollfd = self.evlist.get_pollfd()
 		for f in self.pollfd:
-			gobject.io_add_watch(f, gtk.gdk.INPUT_READ, self.perf_process_events)
+			GObject.io_add_watch(f, Gdk.INPUT_READ, self.perf_process_events)
 		self.perf_counter = {}
 
 	def on_query_tooltip(self, treeview, x, y, keyboard_mode, tooltip):
@@ -551,10 +551,10 @@ class procview:
 		cmdline = self.tree_store.get_value(row, self.COL_CMDLINE)
 		help, title = tuna.kthread_help_plain_text(pid, cmdline)
 
-		dialog = gtk.MessageDialog(None,
-					   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-					   gtk.MESSAGE_INFO,
-					   gtk.BUTTONS_OK, _(help))
+		dialog = Gtk.MessageDialog(None,
+					   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+					   Gtk.MessageType.INFO,
+					   Gtk.ButtonsType.OK, _(help))
 		dialog.set_title(title)
 		ret = dialog.run()
 		dialog.destroy()
@@ -563,26 +563,26 @@ class procview:
 		self.refreshing = not self.refreshing
 
 	def save_kthreads_tunings(self, a):
-		dialog = gtk.FileChooserDialog(_("Save As"),
+		dialog = Gtk.FileChooserDialog(_("Save As"),
 					       None,
-					       gtk.FILE_CHOOSER_ACTION_SAVE,
-					       (gtk.STOCK_CANCEL, gtk.RESPONSE_CANCEL,
-						gtk.STOCK_OK, gtk.RESPONSE_OK))
-		dialog.set_default_response(gtk.RESPONSE_OK)
+					       Gtk.FileChooserAction.SAVE,
+					       (Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+						Gtk.STOCK_OK, Gtk.ResponseType.OK))
+		dialog.set_default_response(Gtk.ResponseType.OK)
 
 		try:
 			dialog.set_do_overwrite_confirmation(True)
 		except:
 			pass
 
-		filter = gtk.FileFilter()
+		filter = Gtk.FileFilter()
 		filter.set_name("rtctl config files")
 		filter.add_pattern("*.rtctl")
 		filter.add_pattern("*.tuna")
 		filter.add_pattern("*rtgroup*")
 		dialog.add_filter(filter)
 
-		filter = gtk.FileFilter()
+		filter = Gtk.FileFilter()
 		filter.set_name("All files")
 		filter.add_pattern("*")
 		dialog.add_filter(filter)
@@ -592,7 +592,7 @@ class procview:
 		filename = dialog.get_filename()
 		dialog.destroy()
 
-		if response != gtk.RESPONSE_OK:
+		if response != Gtk.ResponseType.OK:
 			return
 
 		self.refresh()
@@ -600,10 +600,10 @@ class procview:
 		tuna.generate_rtgroups(filename, kthreads, self.nr_cpus)
 
 		if filename != "/etc/rtgroups":
-			dialog = gtk.MessageDialog(None,
-						   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-						   gtk.MESSAGE_INFO,
-						   gtk.BUTTONS_YES_NO,
+			dialog = Gtk.MessageDialog(None,
+						   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+						   Gtk.MessageType.INFO,
+						   Gtk.ButtonsType.YES_NO,
 						   "Kernel thread tunings saved!\n\n"
 						   "Now you can use it with rtctl:\n\n"
 						   "rtctl --file %s reset\n\n"
@@ -613,46 +613,46 @@ class procview:
 						   "Do you want to do that now?" % (filename, filename))
 			response = dialog.run()
 			dialog.destroy()
-			if response == gtk.RESPONSE_YES:
+			if response == Gtk.ResponseType.YES:
 				filename = "/etc/rtgroups"
 				tuna.generate_rtgroups(filename, kthreads, self.nr_cpus)
 
-		dialog = gtk.MessageDialog(None,
-					   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-					   gtk.MESSAGE_INFO,
-					   gtk.BUTTONS_OK,
+		dialog = Gtk.MessageDialog(None,
+					   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+					   Gtk.MessageType.INFO,
+					   Gtk.ButtonsType.OK,
 					   _("Kernel thread tunings saved to %s!") % filename)
 		dialog.run()
 		dialog.destroy()
 
 	def on_processlist_button_press_event(self, treeview, event):
-		if event.type != gtk.gdk.BUTTON_PRESS or event.button != 3:
+		if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
 			return
 
 		self.last_x = int(event.x)
 		self.last_y = int(event.y)
 
-		menu = gtk.Menu()
+		menu = Gtk.Menu()
 
-		setattr = gtk.MenuItem(_("_Set process attributes"))
+		setattr = Gtk.MenuItem(_("_Set process attributes"))
 		if self.refreshing:
-			refresh = gtk.MenuItem(_("Sto_p refreshing the process list"))
+			refresh = Gtk.MenuItem(_("Sto_p refreshing the process list"))
 		else:
-			refresh = gtk.MenuItem(_("_Refresh the process list"))
+			refresh = Gtk.MenuItem(_("_Refresh the process list"))
 
 		if self.show_kthreads:
-			kthreads = gtk.MenuItem(_("_Hide kernel threads"))
+			kthreads = Gtk.MenuItem(_("_Hide kernel threads"))
 		else:
-			kthreads = gtk.MenuItem(_("_Show kernel threads"))
+			kthreads = Gtk.MenuItem(_("_Show kernel threads"))
 
 		if self.show_uthreads:
-			uthreads = gtk.MenuItem(_("_Hide user threads"))
+			uthreads = Gtk.MenuItem(_("_Hide user threads"))
 		else:
-			uthreads = gtk.MenuItem(_("_Show user threads"))
+			uthreads = Gtk.MenuItem(_("_Show user threads"))
 
-		help = gtk.MenuItem(_("_What is this?"))
+		help = Gtk.MenuItem(_("_What is this?"))
 
-		save_kthreads_tunings = gtk.MenuItem(_("_Save kthreads tunings"))
+		save_kthreads_tunings = Gtk.MenuItem(_("_Save kthreads tunings"))
 
 		menu.add(save_kthreads_tunings)
 		menu.add(setattr)

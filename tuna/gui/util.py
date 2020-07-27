@@ -1,11 +1,11 @@
-import pygtk
-pygtk.require("2.0")
+import gi
+gi.require_version("Gtk", "3.0")
 
 import gobject, gtk, pango, procfs, schedutils
 from tuna import tuna
 
 class list_store_column:
-	def __init__(self, name, type = gobject.TYPE_UINT):
+	def __init__(self, name, type = GObject.TYPE_UINT):
 		self.name = name
 		self.type = type
 
@@ -13,7 +13,7 @@ def generate_list_store_columns_with_attr(columns):
 	for column in columns:
 		yield column.type
 	for column in columns:
-		yield gobject.TYPE_UINT
+		yield GObject.TYPE_UINT
 
 def set_store_columns(store, row, new_value):
 	nr_columns = len(new_value)
@@ -21,9 +21,9 @@ def set_store_columns(store, row, new_value):
 		col_weight = col + nr_columns
 		cur_value = store.get_value(row, col)
 		if cur_value == new_value[col]:
-			new_weight = pango.WEIGHT_NORMAL
+			new_weight = Pango.Weight.NORMAL
 		else:
-			new_weight = pango.WEIGHT_BOLD
+			new_weight = Pango.Weight.BOLD
 
 		store.set(row, col, new_value[col], col_weight, new_weight)
 
@@ -44,10 +44,10 @@ def on_affinity_text_changed(self):
 		self.affinity_text = new_affinity_text
 
 def invalid_affinity():
-	dialog = gtk.MessageDialog(None,
-				   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-				   gtk.MESSAGE_WARNING,
-				   gtk.BUTTONS_OK,
+	dialog = Gtk.MessageDialog(None,
+				   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+				   Gtk.MessageType.WARNING,
+				   Gtk.ButtonsType.OK,
 				   _("Invalid affinity, specify a list of CPUs!"))
 	dialog.run()
 	dialog.destroy()
@@ -64,10 +64,10 @@ def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus)
 		try:
 			schedutils.set_scheduler(pid, new_policy, new_prio)
 		except:
-			dialog = gtk.MessageDialog(None,
-						   gtk.DIALOG_MODAL | gtk.DIALOG_DESTROY_WITH_PARENT,
-						   gtk.MESSAGE_WARNING,
-						   gtk.BUTTONS_OK,
+			dialog = Gtk.MessageDialog(None,
+						   Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
+						   Gtk.MessageType.WARNING,
+						   Gtk.ButtonsType.OK,
 						   _("Invalid parameters!"))
 			dialog.run()
 			dialog.destroy()

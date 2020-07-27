@@ -1,9 +1,9 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 
-import pygtk
+import gi
 from functools import reduce
-pygtk.require("2.0")
+gi.require_version("Gtk", "3.0")
 
 from tuna import tuna, gui
 import ethtool, gobject, gtk, os, procfs, schedutils
@@ -14,10 +14,10 @@ class irq_druid:
 		self.irqs = irqs
 		self.ps = ps
 		self.irq = irq
-		self.window = gtk.glade.XML(gladefile, "set_irq_attributes", "tuna")
+		self.window = Gtk.glade.XML(gladefile, "set_irq_attributes", "tuna")
 		self.dialog = self.window.get_widget("set_irq_attributes")
-		pixbuf = self.dialog.render_icon(gtk.STOCK_PREFERENCES,
-						 gtk.ICON_SIZE_SMALL_TOOLBAR)
+		pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
+						 Gtk.IconSize.SMALL_TOOLBAR)
 		self.dialog.set_icon(pixbuf)
 		event_handlers = { "on_irq_affinity_text_changed" : self.on_irq_affinity_text_changed,
 				   "on_sched_policy_combo_changed": self.on_sched_policy_combo_changed }
@@ -53,9 +53,9 @@ class irq_druid:
 
 	def create_policy_model(self, policy):
 		( COL_TEXT, COL_SCHED ) = list(range(2))
-		list_store = gtk.ListStore(gobject.TYPE_STRING,
-					   gobject.TYPE_UINT)
-		renderer = gtk.CellRendererText()
+		list_store = Gtk.ListStore(GObject.TYPE_STRING,
+					   GObject.TYPE_UINT)
+		renderer = Gtk.CellRendererText()
 		policy.pack_start(renderer, True)
 		policy.add_attribute(renderer, "text", COL_TEXT)
 		for pol in range(4):
@@ -77,7 +77,7 @@ class irq_druid:
 
 	def run(self):
 		changed = False
-		if self.dialog.run() == gtk.RESPONSE_OK:
+		if self.dialog.run() == Gtk.ResponseType.OK:
 			new_policy = self.sched_policy.get_active()
 			new_prio = int(self.sched_pri.get_value())
 			new_affinity = self.affinity.get_text()
@@ -118,12 +118,12 @@ class irqview:
 	( COL_NUM, COL_PID, COL_POL, COL_PRI,
 	  COL_AFF, COL_EVENTS, COL_USERS ) = list(range(nr_columns))
 	columns = (gui.list_store_column(_("IRQ")),
-		   gui.list_store_column(_("PID"), gobject.TYPE_INT),
-		   gui.list_store_column(_("Policy"), gobject.TYPE_STRING),
-		   gui.list_store_column(_("Priority"), gobject.TYPE_INT),
-		   gui.list_store_column(_("Affinity"), gobject.TYPE_STRING),
+		   gui.list_store_column(_("PID"), GObject.TYPE_INT),
+		   gui.list_store_column(_("Policy"), GObject.TYPE_STRING),
+		   gui.list_store_column(_("Priority"), GObject.TYPE_INT),
+		   gui.list_store_column(_("Affinity"), GObject.TYPE_STRING),
 		   gui.list_store_column(_("Events")),
-		   gui.list_store_column(_("Users"), gobject.TYPE_STRING))
+		   gui.list_store_column(_("Users"), GObject.TYPE_STRING))
 
 	def __init__(self, treeview, irqs, ps, cpus_filtered, gladefile):
 
@@ -140,25 +140,25 @@ class irqview:
 			  self.COL_EVENTS,
 			  self.COL_USERS ) = list(range(self.nr_columns))
 			self.columns = (gui.list_store_column(_("IRQ")),
-					gui.list_store_column(_("Affinity"), gobject.TYPE_STRING),
+					gui.list_store_column(_("Affinity"), GObject.TYPE_STRING),
 					gui.list_store_column(_("Events")),
-					gui.list_store_column(_("Users"), gobject.TYPE_STRING))
+					gui.list_store_column(_("Users"), GObject.TYPE_STRING))
 
-		self.list_store = gtk.ListStore(*gui.generate_list_store_columns_with_attr(self.columns))
+		self.list_store = Gtk.ListStore(*gui.generate_list_store_columns_with_attr(self.columns))
 
 		# Allow selecting multiple rows
 		selection = treeview.get_selection()
-		selection.set_mode(gtk.SELECTION_MULTIPLE)
+		selection.set_mode(Gtk.SelectionMode.MULTIPLE)
 
 		# Allow enable drag and drop of rows
-		self.treeview.enable_model_drag_source(gtk.gdk.BUTTON1_MASK,
+		self.treeview.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK,
 						       gui.DND_TARGETS,
-						       gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_MOVE)
+						       Gdk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
 		self.treeview.connect("drag_data_get", self.on_drag_data_get_data)
-		self.renderer = gtk.CellRendererText()
+		self.renderer = Gtk.CellRendererText()
 
 		for col in range(self.nr_columns):
-			column = gtk.TreeViewColumn(self.columns[col].name,
+			column = Gtk.TreeViewColumn(self.columns[col].name,
 						    self.renderer, text = col)
 			column.set_sort_column_id(col)
 			column.add_attribute(self.renderer, "weight",
@@ -289,19 +289,19 @@ class irqview:
 			self.refresh()
 
 	def on_irqlist_button_press_event(self, treeview, event):
-		if event.type != gtk.gdk.BUTTON_PRESS or event.button != 3:
+		if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
 			return
 
 		self.last_x = int(event.x)
 		self.last_y = int(event.y)
 
-		menu = gtk.Menu()
+		menu = Gtk.Menu()
 
-		setattr = gtk.MenuItem(_("_Set IRQ attributes"))
+		setattr = Gtk.MenuItem(_("_Set IRQ attributes"))
 		if self.refreshing:
-			refresh = gtk.MenuItem(_("Sto_p refreshing the IRQ list"))
+			refresh = Gtk.MenuItem(_("Sto_p refreshing the IRQ list"))
 		else:
-			refresh = gtk.MenuItem(_("_Refresh the IRQ list"))
+			refresh = Gtk.MenuItem(_("_Refresh the IRQ list"))
 
 		menu.add(setattr)
 		menu.add(refresh)
