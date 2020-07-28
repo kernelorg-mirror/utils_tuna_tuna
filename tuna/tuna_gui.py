@@ -9,8 +9,6 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 from gi.repository import GObject
-import Gtk.glade
-from Gtk import ListStore
 from .gui.cpuview import cpuview
 from .gui.irqview import irqview
 from .gui.procview import procview
