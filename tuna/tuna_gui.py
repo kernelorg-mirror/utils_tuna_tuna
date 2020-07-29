@@ -113,58 +113,58 @@ class main_gui:
                                          Gtk.IconSize.SMALL_TOOLBAR)
         self.window.set_icon(pixbuf)
 
-        def on_status_icon_activate(self, status_icon):
-            if self.window.is_active():
-                self.window.hide()
-            else:
-                self.window.present()
+    def on_status_icon_activate(self, status_icon):
+        if self.window.is_active():
+            self.window.hide()
+        else:
+            self.window.present()
 
-        def on_status_icon_popup_menu(self, icon, event_button, event_time):
-            menu = Gtk.Menu()
+    def on_status_icon_popup_menu(self, icon, event_button, event_time):
+        menu = Gtk.Menu()
 
-            quit = Gtk.MenuItem("_Quit")
-            menu.add(quit)
-            quit.connect_object('activate', self.on_mainbig_window_delete_event, icon)
-            quit.show()
+        quit = Gtk.MenuItem("_Quit")
+        menu.add(quit)
+        quit.connect_object('activate', self.on_mainbig_window_delete_event, icon)
+        quit.show()
 
-            menu.popup(None, None, None, event_button, event_time)
+        menu.popup(None, None, None, event_button, event_time)
 
-        def on_mainbig_window_delete_event(self, obj, event=None):
-            Gtk.main_quit()
+    def on_mainbig_window_delete_event(self, obj, event=None):
+        Gtk.main_quit()
 
-        def show(self):
-            self.cpuview.refresh()
-            self.irqview.show()
+    def show(self):
+        self.cpuview.refresh()
+        self.irqview.show()
+        self.procview.show()
+
+    def refresh(self):
+        if not self.procview.evlist: # Poll, as we don't have perf
+            self.ps.reload()
+            self.ps.reload_threads()
             self.procview.show()
+        self.irqview.refresh()
+        return True
 
-        def refresh(self):
-            if not self.procview.evlist: # Poll, as we don't have perf
-                self.ps.reload()
-                self.ps.reload_threads()
-                self.procview.show()
-            self.irqview.refresh()
-            return True
+    def check_root(self):
+        if os.getuid() == 0:
+            return False
+        self.binpath = sys.executable.strip(os.path.basename(sys.executable))
+        os.execv(self.binpath + 'pkexec',
+                [sys.executable] + [self.binpath + 'tuna'] + sys.argv[1:])
+        return True
 
-        def check_root(self):
-            if os.getuid() == 0:
-                return False
-            self.binpath = sys.executable.strip(os.path.basename(sys.executable))
-            os.execv(self.binpath + 'pkexec',
-                     [sys.executable] + [self.binpath + 'tuna'] + sys.argv[1:])
-            return True
+    def check_env(self):
+        if not os.path.exists(self.config.config["root"]):
+            try:
+                os.stat(self.config.config["root"])
+            except (IOError, OSError):
+                os.mkdir(self.config.config["root"])
+        if not os.path.exists("/root/.local/share/"):
+            try:
+                os.stat("/root/.local/share/")
+            except (IOError, OSError):
+                os.mkdir("/root/.local/")
+                os.mkdir("/root/.local/share/")
 
-        def check_env(self):
-            if not os.path.exists(self.config.config["root"]):
-                try:
-                    os.stat(self.config.config["root"])
-                except (IOError, OSError):
-                    os.mkdir(self.config.config["root"])
-            if not os.path.exists("/root/.local/share/"):
-                try:
-                    os.stat("/root/.local/share/")
-                except (IOError, OSError):
-                    os.mkdir("/root/.local/")
-                    os.mkdir("/root/.local/share/")
-
-        def run(self):
-            Gtk.main()
+    def run(self):
+        Gtk.main()
