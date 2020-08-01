@@ -184,11 +184,10 @@ class process_druid:
                 if self.set_attributes_for_threads(self.pid, new_policy,
                                                    new_prio, new_affinity):
                     changed = True
-                else:
-                    changed = self.set_attributes_for_regex(self.regex_edit.get_text(),
-                                                            new_policy,
-                                                            new_prio,
-                                                            new_affinity)
+            else:
+                changed = self.set_attributes_for_regex(
+                    self.regex_edit.get_text(), new_policy, new_prio,
+                    new_affinity)
 
         self.dialog.destroy()
         return changed
@@ -276,8 +275,8 @@ class procview:
 
         # Allow enable drag and drop of rows
         self.treeview.enable_model_drag_source(
-            Gdk.ModifierType.BUTTON1_MASK, gui.DND_TARGETS,
-            Gdk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
+            Gtk.ModifierType.BUTTON1_MASK, gui.DND_TARGETS,
+            Gtk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
         self.treeview.connect("drag_data_get", self.on_drag_data_get_data)
         try:
             self.treeview.connect("query-tooltip", self.on_query_tooltip)
@@ -655,8 +654,8 @@ class procview:
         menu.add(uthreads)
         menu.add(help)
 
-        save_kthreads_tunings.connect_object('activate',
-						     self.save_kthreads_tunings, event)
+        save_kthreads_tunings.connect_object(
+            'activate', self.save_kthreads_tunings, event)
         setattr.connect_object('activate', self.edit_attributes, event)
         refresh.connect_object('activate', self.refresh_toggle, event)
         kthreads.connect_object('activate', self.kthreads_view_toggled, event)
