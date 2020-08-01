@@ -204,12 +204,12 @@ class irqview:
             new_value[self.COL_POL] = sched
             new_value[self.COL_PRI] = prio
 
-       new_value[self.COL_NUM] = irq
-       new_value[self.COL_AFF] = tuna.get_irq_affinity_text(self.irqs, irq)
-       new_value[self.COL_EVENTS] = reduce(lambda a, b: a + b, irq_info["cpu"])
-       new_value[self.COL_USERS] = ",".join(users)
+        new_value[self.COL_NUM] = irq
+        new_value[self.COL_AFF] = tuna.get_irq_affinity_text(self.irqs, irq)
+        new_value[self.COL_EVENTS] = reduce(lambda a, b: a + b, irq_info["cpu"])
+        new_value[self.COL_USERS] = ",".join(users)
 
-       gui.set_store_columns(self.list_store, iter, new_value)
+        gui.set_store_columns(self.list_store, iter, new_value)
 
     def show(self):
         new_irqs = []
