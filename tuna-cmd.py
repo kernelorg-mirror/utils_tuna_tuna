@@ -14,24 +14,27 @@
 #   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
 #   General Public License for more details.
 
-import getopt, ethtool, fnmatch, errno, os, procfs, re, schedutils, sys
-from tuna import tuna, sysfs
+""" tuna - Application Tuning GUI """
 
+import os
+import sys
+import errno
+import re
+import getopt
+import fnmatch
 import gettext
 import locale
 from functools import reduce
+import ethtool
+import schedutils
+import procfs
+from tuna import tuna, sysfs
 
 try:
     import inet_diag
     have_inet_diag = True
 except:
     have_inet_diag = False
-
-try:
-    set
-except NameError:
-    # In python < 2.4, "set" is not the first class citizen.
-    from sets import Set as set
 
 # FIXME: ETOOMANYGLOBALS, we need a class!
 
@@ -129,10 +132,9 @@ def ps_show_header(has_ctxt_switch_info, cgroups=False):
     print("%7s %6s %5s %7s       %s" % \
         (" ", " ", " ", _("thread"),
          has_ctxt_switch_info and "ctxt_switches" or ""))
-    print("%7s %6s %5s %7s%s %15s" % \
-        ("pid", "SCHED_", "rtpri", "affinity",
-         has_ctxt_switch_info and " %9s %12s" % ("voluntary", "nonvoluntary") or "",
-         "cmd"), end=' ')
+    print("%7s %6s %5s %7s%s %15s" % ("pid", "SCHED_", "rtpri", "affinity", \
+        has_ctxt_switch_info and " %9s %12s" % ("voluntary", "nonvoluntary") \
+        or "", "cmd"), end=' ')
     if cgroups:
         print(" %7s" % ("cgroup"))
     else:
@@ -448,7 +450,7 @@ def list_config():
     print(_("Preloaded config files:"))
     for value in config.populate():
         print(value)
-    exit(1)
+    sys.exit(1)
 
 def main():
     global ps
@@ -492,7 +494,7 @@ def main():
         if o in ("-h", "--help"):
             usage()
             return
-        elif o in ("-a", "--config_file_apply"):
+        if o in ("-a", "--config_file_apply"):
             apply_config(a)
         elif o in ("-l", "--config_file_list"):
             list_config()
@@ -508,7 +510,8 @@ def main():
             try:
                 cpu_list = tuna.nohz_full_list()
             except:
-                print("tuna: --nohz_full " + _(" needs nohz_full=cpulist on the kernel command line"))
+                print("tuna: --nohz_full " + \
+                    _(" needs nohz_full=cpulist on the kernel command line"))
                 sys.exit(2)
         elif o in ("-C", "--affect_children"):
             affect_children = True
@@ -529,7 +532,7 @@ def main():
                 # threads was found, which would result in an empty
                 # thread list, i.e. we would print all the threads
                 # in the system when we should print nothing.
-                if not op_list and type(a) == type(''):
+                if not op_list and isinstance(a, type('')):
                     thread_list_str = do_list_op(op, thread_list_str,
                                                  a.split(","))
                 if not op:
@@ -557,7 +560,8 @@ def main():
             else:
                 try:
                     tuna.threads_set_priority(thread_list, a, affect_children)
-                except (SystemError, OSError) as err: # old python-schedutils incorrectly raised SystemError
+                # old python-schedutils incorrectly raised SystemError
+                except (SystemError, OSError) as err:
                     print("tuna: %s" % err)
                     sys.exit(2)
         elif o in ("-P", "--show_threads"):
@@ -619,7 +623,7 @@ def main():
                 list(map(irq_mapper, list(set(a.split(","))))))
             irq_list = do_list_op(op, irq_list, op_list)
             # See comment above about thread_list_str
-            if not op_list and type(a) == type(''):
+            if not op_list and isinstance(a, type('')):
                 irq_list_str = do_list_op(op, irq_list_str, a.split(","))
             if not op:
                 thread_list = []
@@ -669,7 +673,7 @@ def main():
             # threads was found, which would result in an empty
             # thread list, i.e. we would print all the threads
             # in the system when we should print nothing.
-            if not op_list and type(a) == type(''):
+            if not op_list and isinstance(a, type('')):
                 thread_list_str = do_list_op(op, thread_list_str, a.split(","))
             if not op:
                 irq_list = None
