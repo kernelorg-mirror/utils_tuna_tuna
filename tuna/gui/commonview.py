@@ -1,6 +1,5 @@
-import gi
 from gi.repository import Gtk
-from tuna import tuna, gui
+from tuna import tuna
 
 class commonview:
     def updateCommonView(self):
@@ -43,7 +42,7 @@ class commonview:
                 if val[0] == self.config.cacheFileName:
                     try:
                         self.configFileCombo.handler_block_by_func(self.on_profileSelector_changed)
-                    except TypeError as e:
+                    except TypeError:
                         pass
                     self.configFileCombo.set_active(val.path[0])
                     try:
@@ -255,11 +254,10 @@ class commonview:
     def get_current_combo_selection(self):
         combo_iter = self.configFileCombo.get_active_iter()
         combo_row = self.configFileCombo.get_active()
-        if combo_iter != None:
+        if combo_iter is not None:
             model = self.configFileCombo.get_model()
             return (combo_row, model[combo_iter][0])
-        else:
-            return (-1, "ERROR")
+        return (-1, "ERROR")
 
     def set_current_combo_selection(self, string):
         cur = self.configFileCombo.get_model()
