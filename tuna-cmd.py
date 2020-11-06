@@ -43,51 +43,63 @@ ps = None
 irqs = None
 version = "0.14.1"
 
+
 def usage():
     print(_('Usage: tuna [OPTIONS]'))
     fmt = '\t%-40s %s'
     print(fmt % ('-h, --help',                  _('Give this help list')))
-    print(fmt % ('-a, --config_file_apply=profilename',                 _('Apply changes described in profile')))
-    print(fmt % ('-l, --config_file_list',              _('List preloaded profiles')))
+    print(fmt % ('-a, --config_file_apply=profilename',
+                 _('Apply changes described in profile')))
+    print(fmt % ('-l, --config_file_list',
+                 _('List preloaded profiles')))
     print(fmt % ('-g, --gui',                   _('Start the GUI')))
-    print(fmt % ('-G, --cgroup',                _('Display the processes with the type of cgroups they are in')))
-    print(fmt % ('-c, --cpus=' + _('CPU-LIST'), _('%(cpulist)s affected by commands') % \
-                            {"cpulist": _('CPU-LIST')}))
-    print(fmt % ('-C, --affect_children',       _('Operation will affect children threads')))
-    print(fmt % ('-f, --filter',                _('Display filter the selected entities')))
-    print(fmt % ('-i, --isolate',               _('Move all threads away from %(cpulist)s') % \
-                            {"cpulist": _('CPU-LIST')}))
-    print(fmt % ('-I, --include',               _('Allow all threads to run on %(cpulist)s') % \
-                            {"cpulist": _('CPU-LIST')}))
-    print(fmt % ('-K, --no_kthreads',           _('Operations will not affect kernel threads')))
-    print(fmt % ('-m, --move',                  _('Move selected entities to %(cpulist)s') % \
-                            {"cpulist": _('CPU-LIST')}))
-    print(fmt % ('-N, --nohz_full',             _('CPUs in nohz_full= kernel command line will be affected by operations')))
+    print(fmt % ('-G, --cgroup',
+                 _('Display the processes with the type of cgroups they are in')))
+    print(fmt % ('-c, --cpus=' + _('CPU-LIST'), _('%(cpulist)s affected by commands') %
+                 {"cpulist": _('CPU-LIST')}))
+    print(fmt % ('-C, --affect_children',
+                 _('Operation will affect children threads')))
+    print(fmt % ('-f, --filter',
+                 _('Display filter the selected entities')))
+    print(fmt % ('-i, --isolate',               _('Move all threads away from %(cpulist)s') %
+                 {"cpulist": _('CPU-LIST')}))
+    print(fmt % ('-I, --include',               _('Allow all threads to run on %(cpulist)s') %
+                 {"cpulist": _('CPU-LIST')}))
+    print(fmt % ('-K, --no_kthreads',
+                 _('Operations will not affect kernel threads')))
+    print(fmt % ('-m, --move',                  _('Move selected entities to %(cpulist)s') %
+                 {"cpulist": _('CPU-LIST')}))
+    print(fmt % ('-N, --nohz_full',
+                 _('CPUs in nohz_full= kernel command line will be affected by operations')))
     if have_inet_diag:
-        print(fmt % ('-n, --show_sockets',  _('Show network sockets in use by threads')))
+        print(fmt % ('-n, --show_sockets',
+                     _('Show network sockets in use by threads')))
     print(fmt % ('-p, --priority=[' +
-         _('POLICY') + ':]' +
-         _('RTPRIO'),                   _('Set thread scheduler tunables: %(policy)s and %(rtprio)s') % \
-                            {"policy": _('POLICY'), "rtprio": _('RTPRIO')}))
+                 _('POLICY') + ':]' +
+                 _('RTPRIO'),                   _('Set thread scheduler tunables: %(policy)s and %(rtprio)s') %
+                 {"policy": _('POLICY'), "rtprio": _('RTPRIO')}))
     print(fmt % ('-P, --show_threads',          _('Show thread list')))
     print(fmt % ('-Q, --show_irqs',             _('Show IRQ list')))
     print(fmt % ('-q, --irqs=' + _('IRQ-LIST'), _('%(irqlist)s affected by commands') %
-                            {"irqlist": _('IRQ-LIST')}))
-    print(fmt % ('-r, --run=' + _('COMMAND'),   _('fork a new process and run the %(command)s') % \
-                            {"command": _('COMMAND')}))
-    print(fmt % ('-s, --save=' + _('FILENAME'), _('Save kthreads sched tunables to %(filename)s') % \
-                            {"filename": _('FILENAME')}))
+                 {"irqlist": _('IRQ-LIST')}))
+    print(fmt % ('-r, --run=' + _('COMMAND'),   _('fork a new process and run the %(command)s') %
+                 {"command": _('COMMAND')}))
+    print(fmt % ('-s, --save=' + _('FILENAME'), _('Save kthreads sched tunables to %(filename)s') %
+                 {"filename": _('FILENAME')}))
     print(fmt % ('-S, --sockets=' +
-         _('CPU-SOCKET-LIST'),          _('%(cpusocketlist)s affected by commands') % \
-                            {"cpusocketlist": _('CPU-SOCKET-LIST')}))
+                 _('CPU-SOCKET-LIST'),          _('%(cpusocketlist)s affected by commands') %
+                 {"cpusocketlist": _('CPU-SOCKET-LIST')}))
     print(fmt % ('-t, --threads=' +
-         _('THREAD-LIST'),              _('%(threadlist)s affected by commands') % \
-                            {"threadlist": _('THREAD-LIST')}))
-    print(fmt % ('-U, --no_uthreads',           _('Operations will not affect user threads')))
+                 _('THREAD-LIST'),              _('%(threadlist)s affected by commands') %
+                 {"threadlist": _('THREAD-LIST')}))
+    print(fmt % ('-U, --no_uthreads',
+                 _('Operations will not affect user threads')))
     print(fmt % ('-v, --version',               _('Show version')))
-    print(fmt % ('-W, --what_is',               _('Provides help about selected entities')))
-    print(fmt % ('-x, --spread',                _('Spread selected entities over %(cpulist)s') % \
-                            {"cpulist": _('CPU-LIST')}))
+    print(fmt % ('-W, --what_is',
+                 _('Provides help about selected entities')))
+    print(fmt % ('-x, --spread',                _('Spread selected entities over %(cpulist)s') %
+                 {"cpulist": _('CPU-LIST')}))
+
 
 def get_nr_cpus():
     global nr_cpus
@@ -96,7 +108,9 @@ def get_nr_cpus():
     nr_cpus = procfs.cpuinfo().nr_cpus
     return nr_cpus
 
+
 nics = None
+
 
 def get_nics():
     global nics
@@ -104,6 +118,7 @@ def get_nics():
         return nics
     nics = ethtool.get_active_devices()
     return nics
+
 
 def thread_help(tid):
     global ps
@@ -119,6 +134,7 @@ def thread_help(tid):
     help, title = tuna.kthread_help_plain_text(tid, cmdline)
     print("%s\n\n%s" % (title, _(help)))
 
+
 def save(cpu_list, thread_list, filename):
     kthreads = tuna.get_kthread_sched_tunings()
     for name in list(kthreads.keys()):
@@ -128,31 +144,34 @@ def save(cpu_list, thread_list, filename):
             del kthreads[name]
     tuna.generate_rtgroups(filename, kthreads, get_nr_cpus())
 
+
 def ps_show_header(has_ctxt_switch_info, cgroups=False):
-    print("%7s %6s %5s %7s       %s" % \
-        (" ", " ", " ", _("thread"),
-         has_ctxt_switch_info and "ctxt_switches" or ""))
-    print("%7s %6s %5s %7s%s %15s" % ("pid", "SCHED_", "rtpri", "affinity", \
-        has_ctxt_switch_info and " %9s %12s" % ("voluntary", "nonvoluntary") \
-        or "", "cmd"), end=' ')
+    print("%7s %6s %5s %7s       %s" %
+          (" ", " ", " ", _("thread"),
+           has_ctxt_switch_info and "ctxt_switches" or ""))
+    print("%7s %6s %5s %7s%s %15s" % ("pid", "SCHED_", "rtpri", "affinity",
+                                      has_ctxt_switch_info and " %9s %12s" % (
+                                          "voluntary", "nonvoluntary")
+                                      or "", "cmd"), end=' ')
     if cgroups:
         print(" %7s" % ("cgroup"))
     else:
         print("")
+
 
 def ps_show_sockets(pid, ps, inodes, inode_re, indent=0):
     header_printed = False
     dirname = "/proc/%s/fd" % pid
     try:
         filenames = os.listdir(dirname)
-    except: # Process died
+    except:  # Process died
         return
     sindent = " " * indent
     for filename in filenames:
         pathname = os.path.join(dirname, filename)
         try:
             linkto = os.readlink(pathname)
-        except: # Process died
+        except:  # Process died
             continue
         inode_match = inode_re.match(linkto)
         if not inode_match:
@@ -161,16 +180,17 @@ def ps_show_sockets(pid, ps, inodes, inode_re, indent=0):
         if inode not in inodes:
             continue
         if not header_printed:
-            print("%s%-10s %-6s %-6s %15s:%-5s %15s:%-5s" % \
-              (sindent, "State", "Recv-Q", "Send-Q",
-               "Local Address", "Port",
-               "Peer Address", "Port"))
+            print("%s%-10s %-6s %-6s %15s:%-5s %15s:%-5s" %
+                  (sindent, "State", "Recv-Q", "Send-Q",
+                   "Local Address", "Port",
+                   "Peer Address", "Port"))
             header_printed = True
         s = inodes[inode]
-        print("%s%-10s %-6d %-6d %15s:%-5d %15s:%-5d" % \
-          (sindent, s.state(),
-           s.receive_queue(), s.write_queue(),
-           s.saddr(), s.sport(), s.daddr(), s.dport()))
+        print("%s%-10s %-6d %-6d %15s:%-5d %15s:%-5d" %
+              (sindent, s.state(),
+               s.receive_queue(), s.write_queue(),
+               s.saddr(), s.sport(), s.daddr(), s.dport()))
+
 
 def format_affinity(affinity):
     if len(affinity) <= 4:
@@ -178,12 +198,13 @@ def format_affinity(affinity):
 
     return ",".join(str(hex(a)) for a in procfs.hexbitmask(affinity, get_nr_cpus()))
 
+
 def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
                    sock_inode_re, cgroups):
     global irqs
     try:
         affinity = format_affinity(schedutils.get_affinity(pid))
-    except (SystemError, OSError) as e: # old python-schedutils incorrectly raised SystemError
+    except (SystemError, OSError) as e:  # old python-schedutils incorrectly raised SystemError
         if e.args[0] == errno.ESRCH:
             return
         raise e
@@ -201,7 +222,8 @@ def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
                 users = irqs[tuna.irq_thread_number(cmd)]["users"]
                 for u in users:
                     if u in get_nics():
-                        users[users.index(u)] = "%s(%s)" % (u, ethtool.get_module(u))
+                        users[users.index(u)] = "%s(%s)" % (
+                            u, ethtool.get_module(u))
                 users = ",".join(users)
             else:
                 u = cmd[cmd.find('-') + 1:]
@@ -212,8 +234,10 @@ def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
 
     ctxt_switch_info = ""
     if has_ctxt_switch_info:
-        voluntary_ctxt_switches = int(ps[pid]["status"]["voluntary_ctxt_switches"])
-        nonvoluntary_ctxt_switches = int(ps[pid]["status"]["nonvoluntary_ctxt_switches"])
+        voluntary_ctxt_switches = int(
+            ps[pid]["status"]["voluntary_ctxt_switches"])
+        nonvoluntary_ctxt_switches = int(
+            ps[pid]["status"]["nonvoluntary_ctxt_switches"])
         ctxt_switch_info = " %9d %12s" % (voluntary_ctxt_switches,
                                           nonvoluntary_ctxt_switches)
 
@@ -236,9 +260,9 @@ def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
                            sock_inodes, sock_inode_re, cgroups)
 
 
-def ps_show(ps, affect_children, thread_list, cpu_list, \
-    irq_list_numbers, show_uthreads, show_kthreads, \
-    has_ctxt_switch_info, sock_inodes, sock_inode_re, cgroups):
+def ps_show(ps, affect_children, thread_list, cpu_list,
+            irq_list_numbers, show_uthreads, show_kthreads,
+            has_ctxt_switch_info, sock_inodes, sock_inode_re, cgroups):
 
     ps_list = []
     for pid in list(ps.keys()):
@@ -265,7 +289,7 @@ def ps_show(ps, affect_children, thread_list, cpu_list, \
             continue
         try:
             affinity = schedutils.get_affinity(pid)
-        except (SystemError, OSError) as e: # old python-schedutils incorrectly raised SystemError
+        except (SystemError, OSError) as e:  # old python-schedutils incorrectly raised SystemError
             if e.args[0] == errno.ESRCH:
                 continue
             raise e
@@ -279,6 +303,7 @@ def ps_show(ps, affect_children, thread_list, cpu_list, \
         ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info,
                        sock_inodes, sock_inode_re, cgroups)
 
+
 def load_socktype(socktype, inodes):
     idiag = inet_diag.create(socktype=socktype)
     while True:
@@ -288,11 +313,13 @@ def load_socktype(socktype, inodes):
             break
         inodes[s.inode()] = s
 
+
 def load_sockets():
     inodes = {}
     for socktype in (inet_diag.TCPDIAG_GETSOCK, inet_diag.DCCPDIAG_GETSOCK):
         load_socktype(socktype, inodes)
     return inodes
+
 
 def do_ps(thread_list, cpu_list, irq_list, show_uthreads, show_kthreads,
           affect_children, show_sockets, cgroups):
@@ -310,12 +337,13 @@ def do_ps(thread_list, cpu_list, irq_list, show_uthreads, show_kthreads,
     try:
         if sys.stdout.isatty():
             ps_show_header(has_ctxt_switch_info, cgroups)
-        ps_show(ps, affect_children, thread_list, \
-            cpu_list, irq_list, show_uthreads, show_kthreads, \
-            has_ctxt_switch_info, sock_inodes, sock_inode_re, cgroups)
+        ps_show(ps, affect_children, thread_list,
+                cpu_list, irq_list, show_uthreads, show_kthreads,
+                has_ctxt_switch_info, sock_inodes, sock_inode_re, cgroups)
     except IOError:
         # 'tuna -P | head' for instance
         pass
+
 
 def find_drivers_by_users(users):
     nics = get_nics()
@@ -332,6 +360,7 @@ def find_drivers_by_users(users):
                 drivers.append(driver)
 
     return drivers
+
 
 def show_irqs(irq_list, cpu_list):
     global irqs
@@ -365,6 +394,7 @@ def show_irqs(irq_list, cpu_list):
         else:
             print()
 
+
 def do_list_op(op, current_list, op_list):
     if not current_list:
         current_list = []
@@ -374,10 +404,11 @@ def do_list_op(op, current_list, op_list):
         return list(set(current_list) - set(op_list))
     return list(set(op_list))
 
+
 def thread_mapper(s):
     global ps
     try:
-        return [int(s),]
+        return [int(s), ]
     except:
         pass
 
@@ -388,10 +419,11 @@ def thread_mapper(s):
     except:
         return ps.find_by_name(s)
 
+
 def irq_mapper(s):
     global irqs
     try:
-        return [int(s),]
+        return [int(s), ]
     except:
         pass
     if not irqs:
@@ -407,6 +439,7 @@ def irq_mapper(s):
 
     return irq_list
 
+
 def pick_op(argument):
     if argument == "":
         return (None, argument)
@@ -414,12 +447,14 @@ def pick_op(argument):
         return (argument[0], argument[1:])
     return (None, argument)
 
+
 def i18n_init():
     (app, localedir) = ('tuna', '/usr/share/locale')
     locale.setlocale(locale.LC_ALL, '')
     gettext.bindtextdomain(app, localedir)
     gettext.textdomain(app)
     gettext.install(app, localedir)
+
 
 def apply_config(filename):
     from tuna.config import Config
@@ -444,6 +479,7 @@ def apply_config(filename):
             ctrl = ctrl + 1
     config.applyChanges(values)
 
+
 def list_config():
     from tuna.config import Config
     config = Config()
@@ -452,19 +488,20 @@ def list_config():
         print(value)
     sys.exit(1)
 
+
 def main():
     global ps
 
     i18n_init()
     try:
         short = "a:c:CfgGhiIKlmNp:PQq:r:s:S:t:UvWx"
-        long = ["cpus=", "affect_children", "filter", "gui", "help", \
-            "isolate", "include", "no_kthreads", "move", "nohz_full", \
-            "show_sockets", "priority=", "show_threads", \
-            "show_irqs", "irqs=", \
-            "save=", "sockets=", "threads=", "no_uthreads", \
-            "version", "what_is", "spread", "cgroup", "config_file_apply=", \
-            "config_file_list=", "run="]
+        long = ["cpus=", "affect_children", "filter", "gui", "help",
+                "isolate", "include", "no_kthreads", "move", "nohz_full",
+                "show_sockets", "priority=", "show_threads",
+                "show_irqs", "irqs=",
+                "save=", "sockets=", "threads=", "no_uthreads",
+                "version", "what_is", "spread", "cgroup", "config_file_apply=",
+                "config_file_list=", "run="]
         if have_inet_diag:
             short += "n"
             int.append("show_sockets")
@@ -510,8 +547,8 @@ def main():
             try:
                 cpu_list = tuna.nohz_full_list()
             except:
-                print("tuna: --nohz_full " + \
-                    _(" needs nohz_full=cpulist on the kernel command line"))
+                print("tuna: --nohz_full " +
+                      _(" needs nohz_full=cpulist on the kernel command line"))
                 sys.exit(2)
         elif o in ("-C", "--affect_children"):
             affect_children = True
@@ -524,8 +561,8 @@ def main():
                 thread_list_str = ''
             else:
                 (op, a) = pick_op(a)
-                op_list = reduce(lambda i, j: i + j, \
-                    list(map(thread_mapper, a.split(","))))
+                op_list = reduce(lambda i, j: i + j,
+                                 list(map(thread_mapper, a.split(","))))
                 op_list = list(set(op_list))
                 thread_list = do_list_op(op, thread_list, op_list)
                 # Check if a process name was especified and no
@@ -570,8 +607,8 @@ def main():
             if not thread_list and not irq_list:
                 if thread_list_str or irq_list_str:
                     continue
-            do_ps(thread_list, cpu_list, irq_list, uthreads, \
-                kthreads, affect_children, show_sockets, cgroups)
+            do_ps(thread_list, cpu_list, irq_list, uthreads,
+                  kthreads, affect_children, show_sockets, cgroups)
         elif o in ("-Q", "--show_irqs"):
             # If the user specified IRQ names that weren't
             # resolved to IRQs, don't show all IRQs.
@@ -608,19 +645,20 @@ def main():
             op_list = []
             for socket in sockets:
                 if socket not in cpu_info.sockets:
-                    print("tuna: %s" % \
-                      (_("invalid socket %(socket)s sockets available: %(available)s") % \
-                      {"socket": socket,
-                       "available": ",".join(list(cpu_info.sockets.keys()))}))
+                    print("tuna: %s" %
+                          (_("invalid socket %(socket)s sockets available: %(available)s") %
+                           {"socket": socket,
+                            "available": ",".join(list(cpu_info.sockets.keys()))}))
                     sys.exit(2)
-                op_list += [int(cpu.name[3:]) for cpu in cpu_info.sockets[socket]]
+                op_list += [int(cpu.name[3:])
+                            for cpu in cpu_info.sockets[socket]]
             cpu_list = do_list_op(op, cpu_list, op_list)
         elif o in ("-K", "--no_kthreads"):
             kthreads = False
         elif o in ("-q", "--irqs"):
             (op, a) = pick_op(a)
-            op_list = reduce(lambda i, j: i + j, \
-                list(map(irq_mapper, list(set(a.split(","))))))
+            op_list = reduce(lambda i, j: i + j,
+                             list(map(irq_mapper, list(set(a.split(","))))))
             irq_list = do_list_op(op, irq_list, op_list)
             # See comment above about thread_list_str
             if not op_list and isinstance(a, type('')):
@@ -664,8 +702,8 @@ def main():
             # the command first, and then get the list of pids,
             tuna.run_command(a, policy, rtprio, cpu_list)
 
-            op_list = reduce(lambda i, j: i + j, \
-                list(map(thread_mapper, a.split(","))))
+            op_list = reduce(lambda i, j: i + j,
+                             list(map(thread_mapper, a.split(","))))
             op_list = list(set(op_list))
             thread_list = do_list_op(op, thread_list, op_list)
 
@@ -704,6 +742,7 @@ def main():
             app.run()
         except KeyboardInterrupt:
             pass
+
 
 if __name__ == '__main__':
     main()
