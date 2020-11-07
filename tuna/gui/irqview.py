@@ -1,5 +1,10 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
+from tuna import tuna, gui
+import procfs
+from gi.repository import Gdk
+from gi.repository import Gtk
+from gi.repository import GObject
 import os
 from functools import reduce
 import ethtool
@@ -7,11 +12,7 @@ import schedutils
 
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import GObject
-from gi.repository import Gtk
 
-import procfs
-from tuna import tuna, gui
 
 class irq_druid:
 
@@ -19,20 +20,22 @@ class irq_druid:
         self.irqs = irqs
         self.ps = ps
         self.irq = irq
-        self.window = Gtk.glade.XML(gladefile, "set_irq_attributes", "tuna")
-        self.dialog = self.window.get_widget("set_irq_attributes")
+        self.window = Gtk.Builder(gladefile)
+        #self.window = Gtk.glade.XML(gladefile, "set_irq_attributes", "tuna")
+        self.dialog = self.window.get_object("set_irq_attributes")
         pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
                                          Gtk.IconSize.SMALL_TOOLBAR)
         self.dialog.set_icon(pixbuf)
         event_handlers = {
-            "on_irq_affinity_text_changed" : self.on_irq_affinity_text_changed,
+            "on_irq_affinity_text_changed": self.on_irq_affinity_text_changed,
             "on_sched_policy_combo_changed": self.on_sched_policy_combo_changed}
-        self.window.signal_autoconnect(event_handlers)
+        # self.window.signal_autoconnect(event_handlers)
+        self.window.connect_signals(event_handlers)
 
-        self.sched_pri = self.window.get_widget("irq_pri_spinbutton")
-        self.sched_policy = self.window.get_widget("irq_policy_combobox")
-        self.affinity = self.window.get_widget("irq_affinity_text")
-        text = self.window.get_widget("irq_text")
+        self.sched_pri = self.window.get_object("irq_pri_spinbutton")
+        self.sched_policy = self.window.get_object("irq_policy_combobox")
+        self.affinity = self.window.get_object("irq_affinity_text")
+        text = self.window.get_object("irq_text")
 
         users = tuna.get_irq_users(irqs, irq)
         self.affinity_text = tuna.get_irq_affinity_text(irqs, irq)
@@ -46,13 +49,13 @@ class irq_druid:
             self.sched_policy.set_active(schedutils.get_scheduler(pid))
             self.sched_pri.set_value(prio)
             text.set_markup(
-                "IRQ <b>%u</b> (PID <b>%u</b>), pri <b>%u</b>, aff <b>%s</b>, <tt><b>%s</b></tt>" % \
+                "IRQ <b>%u</b> (PID <b>%u</b>), pri <b>%u</b>, aff <b>%s</b>, <tt><b>%s</b></tt>" %
                 (irq, pid, prio, self.affinity_text, ",".join(users)))
         else:
             self.sched_pri.set_sensitive(False)
             self.sched_policy.set_sensitive(False)
             text.set_markup(
-                "IRQ <b>%u</b>, aff <b>%s</b>, <tt><b>%s</b></tt>" % \
+                "IRQ <b>%u</b>, aff <b>%s</b>, <tt><b>%s</b></tt>" %
                 (irq, self.affinity_text, ",".join(users)))
         self.affinity.set_text(self.affinity_text)
 
@@ -116,6 +119,7 @@ class irq_druid:
         self.dialog.destroy()
         return changed
 
+
 class irqview:
 
     nr_columns = 7
@@ -144,11 +148,13 @@ class irqview:
              self.COL_EVENTS,
              self.COL_USERS) = list(range(self.nr_columns))
             self.columns = (gui.list_store_column(_("IRQ")),
-                gui.list_store_column(_("Affinity"), GObject.TYPE_STRING),
-                gui.list_store_column(_("Events")),
-                gui.list_store_column(_("Users"), GObject.TYPE_STRING))
+                            gui.list_store_column(
+                                _("Affinity"), GObject.TYPE_STRING),
+                            gui.list_store_column(_("Events")),
+                            gui.list_store_column(_("Users"), GObject.TYPE_STRING))
 
-        self.list_store = Gtk.ListStore(*gui.generate_list_store_columns_with_attr(self.columns))
+        self.list_store = Gtk.ListStore(
+            *gui.generate_list_store_columns_with_attr(self.columns))
 
         # Allow selecting multiple rows
         selection = treeview.get_selection()
@@ -206,7 +212,8 @@ class irqview:
 
         new_value[self.COL_NUM] = irq
         new_value[self.COL_AFF] = tuna.get_irq_affinity_text(self.irqs, irq)
-        new_value[self.COL_EVENTS] = reduce(lambda a, b: a + b, irq_info["cpu"])
+        new_value[self.COL_EVENTS] = reduce(
+            lambda a, b: a + b, irq_info["cpu"])
         new_value[self.COL_USERS] = ",".join(users)
 
         gui.set_store_columns(self.list_store, iter, new_value)
@@ -231,25 +238,24 @@ class irqview:
                     continue
                 # Was the last one
                 break
-            elif tuna.irq_filtered(irq, self.irqs, self.cpus_filtered,
-                                   self.is_root):
+            if tuna.irq_filtered(irq, self.irqs, self.cpus_filtered,
+                                 self.is_root):
                 new_irqs.remove(irq)
                 if self.list_store.remove(row):
                     # removed and row now its the next one
                     continue
                 # Was the last one
                 break
-            else:
-                try:
-                    new_irqs.remove(irq)
-                    irq_info = self.irqs[irq]
-                    self.set_irq_columns(row, irq, irq_info, nics)
-                except:
-                    if self.list_store.remove(row):
-                        # removed and row now its the next one
-                        continue
-                    # Was the last one
-                    break
+            try:
+                new_irqs.remove(irq)
+                irq_info = self.irqs[irq]
+                self.set_irq_columns(row, irq, irq_info, nics)
+            except:
+                if self.list_store.remove(row):
+                    # removed and row now its the next one
+                    continue
+                # Was the last one
+                break
 
             row = self.list_store.iter_next(row)
 
