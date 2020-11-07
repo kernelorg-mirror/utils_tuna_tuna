@@ -1,12 +1,14 @@
-import gi
-gi.require_version("Gtk", "3.0")
-
-from tuna import tuna, gui
-from gi.repository import GObject
-from gi.repository import Gtk
-import procfs
 import re
 import schedutils
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GObject
+from gi.repository import Gtk
+from gi.repository import Gdk
+
+from tuna import tuna, gui
+import procfs
 
 try:
     import perf
@@ -26,8 +28,10 @@ class process_druid:
         self.pid = pid
         self.pid_info = pid_info
         self.nr_cpus = nr_cpus
-        self.window = Gtk.glade.XML(gladefile, "set_process_attributes", "tuna")
-        self.dialog = self.window.get_widget("set_process_attributes")
+        self.window = Gtk.Builder()
+        self.window.add_from_file(gladefile)
+#        self.window = Gtk.glade.XML(gladefile, "set_process_attributes", "tuna")
+        self.dialog = self.window.get_object("set_process_attributes")
         pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
                                          Gtk.IconSize.SMALL_TOOLBAR)
         self.dialog.set_icon(pixbuf)
@@ -38,14 +42,15 @@ class process_druid:
             "on_command_regex_clicked" : self.on_command_regex_clicked,
             "on_all_these_threads_clicked" : self.on_all_these_threads_clicked,
             "on_just_this_thread_clicked" : self.on_just_this_thread_clicked}
-        self.window.signal_autoconnect(event_handlers)
-        self.sched_pri = self.window.get_widget("sched_pri_spin")
-        self.sched_policy = self.window.get_widget("sched_policy_combo")
-        self.regex_edit = self.window.get_widget("cmdline_regex")
-        self.affinity = self.window.get_widget("affinity_text")
-        self.just_this_thread = self.window.get_widget("just_this_thread")
-        self.all_these_threads = self.window.get_widget("all_these_threads")
-        processes = self.window.get_widget("matching_process_list")
+        #self.window.signal_autoconnect(event_handlers)
+        self.window.connect_signals(event_handlers)
+        self.sched_pri = self.window.get_object("sched_pri_spin")
+        self.sched_policy = self.window.get_object("sched_policy_combo")
+        self.regex_edit = self.window.get_object("cmdline_regex")
+        self.affinity = self.window.get_object("affinity_text")
+        self.just_this_thread = self.window.get_object("just_this_thread")
+        self.all_these_threads = self.window.get_object("all_these_threads")
+        processes = self.window.get_object("matching_process_list")
 
         self.sched_pri.set_value(int(pid_info["stat"]["rt_priority"]))
         cmdline_regex = procfs.process_cmdline(pid_info)
@@ -275,8 +280,8 @@ class procview:
 
         # Allow enable drag and drop of rows
         self.treeview.enable_model_drag_source(
-            Gtk.ModifierType.BUTTON1_MASK, gui.DND_TARGETS,
-            Gtk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
+            Gdk.ModifierType.BUTTON1_MASK, gui.DND_TARGETS,
+            Gdk.DragAction.DEFAULT | Gdk.DragAction.MOVE)
         self.treeview.connect("drag_data_get", self.on_drag_data_get_data)
         try:
             self.treeview.connect("query-tooltip", self.on_query_tooltip)
@@ -435,36 +440,34 @@ class procview:
                     continue
                 # removed and its the last one
                 break
-            else:
+            try:
+                new_tids.remove(tid)
+            except:
+                # FIXME: understand in what situation this
+                # can happen, seems harmless from visual
+                # inspection.
+                pass
+            if tuna.thread_filtered(tid, self.cpus_filtered,
+                                    self.show_kthreads, self.show_uthreads):
+                if self.tree_store.remove(row):
+                    # removed and now row is the next one
+                    continue
+                    # removed and its the last one
+                    break
                 try:
-                    new_tids.remove(tid)
-                except:
-                    # FIXME: understand in what situation this
-                    # can happen, seems harmless from visual
-                    # inspection.
-                    pass
-                if tuna.thread_filtered(tid, self.cpus_filtered,
-                                        self.show_kthreads, self.show_uthreads):
+                    self.set_thread_columns(row, tid, threads[tid])
+                    if "threads" in threads[tid]:
+                        children = threads[tid]["threads"]
+                    else:
+                        children = {}
+                        child_row = self.tree_store.iter_children(row)
+                        self.update_rows(children, child_row, row)
+                except: # thread doesn't exists anymore
                     if self.tree_store.remove(row):
                         # removed and now row is the next one
                         continue
                     # removed and its the last one
                     break
-                else:
-                    try:
-                        self.set_thread_columns(row, tid, threads[tid])
-                        if "threads" in threads[tid]:
-                            children = threads[tid]["threads"]
-                        else:
-                            children = {}
-                        child_row = self.tree_store.iter_children(row)
-                        self.update_rows(children, child_row, row)
-                    except: # thread doesn't exists anymore
-                        if self.tree_store.remove(row):
-                            # removed and now row is the next one
-                            continue
-                        # removed and its the last one
-                        break
 
             previous_row = row
             row = self.tree_store.iter_next(row)
@@ -488,8 +491,7 @@ class procview:
 
             if "threads" in threads[tid]:
                 children = threads[tid]["threads"]
-                children_list = list(children.keys())
-                children_list.sort()
+                children_list = sorted(children.keys())
                 for child in children_list:
                     child_row = self.tree_store.append(row)
                     try:
