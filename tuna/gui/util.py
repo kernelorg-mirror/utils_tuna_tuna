@@ -4,8 +4,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
-import procfs
 import schedutils
+import procfs
 from tuna import tuna
 
 class list_store_column:
@@ -41,7 +41,9 @@ def on_affinity_text_changed(self):
             try:
                 new_affinity = tuna.cpustring_to_list(new_affinity_text)
             except:
-                if len(new_affinity_text) > 0 and new_affinity_text[-1] != '-' and new_affinity_text[0:2] not in ('0x', '0X'):
+                if len(new_affinity_text) > 0 \
+                        and new_affinity_text[-1] != '-' \
+                        and new_affinity_text[0:2] not in ('0x', '0X'):
                     # print "not a hex number"
                     self.affinity.set_text(self.affinity_text)
                     return
@@ -89,10 +91,12 @@ def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus)
 
     try:
         curr_affinity = schedutils.get_affinity(pid)
-    except (SystemError, OSError) as e: # (3, 'No such process') old python-schedutils incorrectly raised SystemError
-        if e.args[0] == 3:
+    # (3, 'No such process') old python-schedutils
+    # incorrectly raised SystemError
+    except (SystemError, OSError) as err:
+        if err.args[0] == 3:
             return False
-        raise e
+        raise err
 
     try:
         new_affinity = [int(a) for a in new_affinity.split(",")]
@@ -112,10 +116,12 @@ def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus)
 
         try:
             curr_affinity = schedutils.get_affinity(pid)
-        except (SystemError, OSError) as e: # (3, 'No such process') old python-schedutils incorrectly raised SystemError
-            if e.args[0] == 3:
+        # (3, 'No such process') old python-schedutils
+        # incorrectly raised SystemError
+        except (SystemError, OSError) as err:
+            if err.args[0] == 3:
                 return False
-            raise e
+            raise err
 
         if curr_affinity != new_affinity:
             print(_("couldn't change pid %(pid)d from %(caff)s to %(naff)s!") % \
