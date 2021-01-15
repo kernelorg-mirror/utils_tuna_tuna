@@ -1,10 +1,10 @@
+import errno
 import gi
 gi.require_version("Gtk", "3.0")
-
 from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
-import schedutils
+import tuna.tuna_sched as tuna_sched
 import procfs
 from tuna import tuna
 
@@ -62,13 +62,14 @@ def invalid_affinity():
 def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus):
     pid = pid_info.pid
     changed = False
-    curr_policy = schedutils.get_scheduler(pid)
+    curr_policy = os.sched_getscheduler(pid)
     curr_prio = int(pid_info["stat"]["rt_priority"])
-    if new_policy == schedutils.SCHED_OTHER:
+    if new_policy == os.SCHED_OTHER:
         new_prio = 0
     if curr_policy != new_policy or curr_prio != new_prio:
+        param = os.sched_param(new_prio)
         try:
-            schedutils.set_scheduler(pid, new_policy, new_prio)
+            os.sched_setscheduler(pid, new_policy, param)
         except:
             dialog = Gtk.MessageDialog(None, \
                 Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT, \
@@ -79,22 +80,20 @@ def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus)
             dialog.destroy()
             return False
 
-        curr_policy = schedutils.get_scheduler(pid)
+        curr_policy = os.sched_getscheduler(pid)
         if curr_policy != new_policy:
             print(_("couldn't change pid %(pid)d from %(cpol)s(%(cpri)d) to %(npol)s(%(npri)d)!") % \
-              {'pid': pid, 'cpol': schedutils.schedstr(curr_policy),
+              {'pid': pid, 'cpol': tuna_sched.sched_str(curr_policy),
                'cpri': curr_prio,
-               'npol': schedutils.schedstr(new_policy),
+               'npol': tuna_sched.sched_str(new_policy),
                'npri': new_prio})
         else:
             changed = True
 
     try:
-        curr_affinity = schedutils.get_affinity(pid)
-    # (3, 'No such process') old python-schedutils
-    # incorrectly raised SystemError
-    except (SystemError, OSError) as err:
-        if err.args[0] == 3:
+        curr_affinity = os.sched_getaffinity(pid)
+    except OSError as err:
+        if err.args[0] == errno.ESRCH:
             return False
         raise err
 
@@ -110,16 +109,14 @@ def thread_set_attributes(pid_info, new_policy, new_prio, new_affinity, nr_cpus)
 
     if curr_affinity != new_affinity:
         try:
-            schedutils.set_affinity(pid, new_affinity)
+            os.sched_setaffinity(pid, new_affinity)
         except:
             return invalid_affinity()
 
         try:
-            curr_affinity = schedutils.get_affinity(pid)
-        # (3, 'No such process') old python-schedutils
-        # incorrectly raised SystemError
-        except (SystemError, OSError) as err:
-            if err.args[0] == 3:
+            curr_affinity = os.sched_getaffinity(pid)
+        except OSError as err:
+            if err.args[0] == errno.ESRCH:
                 return False
             raise err
 

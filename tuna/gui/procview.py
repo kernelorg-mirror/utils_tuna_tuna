@@ -1,5 +1,5 @@
 import re
-import schedutils
+import tuna.tuna_sched as tuna_sched
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -54,11 +54,11 @@ class process_druid:
 
         self.sched_pri.set_value(int(pid_info["stat"]["rt_priority"]))
         cmdline_regex = procfs.process_cmdline(pid_info)
-        self.affinity_text = tuna.list_to_cpustring(schedutils.get_affinity(pid))
+        self.affinity_text = tuna.list_to_cpustring(os.sched_getaffinity(pid))
         self.affinity.set_text(self.affinity_text)
         self.create_matching_process_model(processes)
         self.create_policy_model(self.sched_policy)
-        self.sched_policy.set_active(schedutils.get_scheduler(pid))
+        self.sched_policy.set_active(os.sched_getscheduler(pid))
         self.regex_edit.set_text(cmdline_regex)
         self.just_this_thread.set_active(True)
         self.regex_edit.set_sensitive(False)
@@ -98,7 +98,7 @@ class process_druid:
         policy.add_attribute(renderer, "text", COL_TEXT)
         for pol in range(4):
             row = list_store.append()
-            list_store.set(row, COL_TEXT, schedutils.schedstr(pol),
+            list_store.set(row, COL_TEXT, tuna_sched.sched_str(pol),
                            COL_SCHED, pol)
         policy.set_model(list_store)
 
@@ -141,7 +141,7 @@ class process_druid:
 
     def on_sched_policy_combo_changed(self, button):
         new_policy = self.sched_policy.get_active()
-        if new_policy in (schedutils.SCHED_FIFO, schedutils.SCHED_RR):
+        if new_policy in (os.SCHED_FIFO, os.SCHED_RR):
             can_change_pri = True
         else:
             can_change_pri = False
@@ -396,8 +396,8 @@ class procview:
         new_value = [None] * self.nr_columns
 
         new_value[self.COL_PRI] = int(thread_info["stat"]["rt_priority"])
-        new_value[self.COL_POL] = schedutils.schedstr(schedutils.get_scheduler(tid))[6:]
-        thread_affinity_list = schedutils.get_affinity(tid)
+        new_value[self.COL_POL] = tuna_sched.sched_str(os.sched_getscheduler(tid))[6:]
+        thread_affinity_list = os.sched_getaffinity(tid)
 
         new_value[self.COL_PID] = tid
         new_value[self.COL_AFF] = tuna.list_to_cpustring(thread_affinity_list)

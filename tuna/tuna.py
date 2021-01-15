@@ -9,11 +9,11 @@ import sys
 import shlex
 import fnmatch
 import platform
-import schedutils
 import ethtool
 import procfs
 from procfs import utilist
 from . import help
+import tuna.tuna_sched as tuna_sched
 
 try:
     fntable
@@ -191,19 +191,17 @@ def move_threads_to_cpu(cpus, pid_list, set_affinity_warning=None, spread=False)
 
         try:
             try:
-                curr_affinity = schedutils.get_affinity(pid)
-            # old python-schedutils incorrectly raised SystemError
-            except(SystemError, OSError) as err:
+                curr_affinity = os.sched_getaffinity(pid)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 curr_affinity = None
                 raise err
             if set(curr_affinity) != set(new_affinity):
                 try:
-                    schedutils.set_affinity(pid, new_affinity)
-                    curr_affinity = schedutils.get_affinity(pid)
-                # old python-schedutils incorrectly raised SystemError
-                except(SystemError, OSError) as err:
+                    os.sched_setaffinity(pid, new_affinity)
+                    curr_affinity = os.sched_getaffinity(pid)
+                except OSError as err:
                     if err.args[0] == errno.ESRCH:
                         continue
                     curr_affinity = None
@@ -231,18 +229,16 @@ def move_threads_to_cpu(cpus, pid_list, set_affinity_warning=None, spread=False)
             threads = procfs.pidstats("/proc/%d/task" % pid)
             for tid in list(threads.keys()):
                 try:
-                    curr_affinity = schedutils.get_affinity(tid)
-                # old python-schedutils incorrectly raised SystemError
-                except(SystemError, OSError) as err:
+                    curr_affinity = os.sched_getaffinity(tid)
+                except OSError as err:
                     if err.args[0] == errno.ESRCH:
                         continue
                     raise err
                 if set(curr_affinity) != set(new_affinity):
                     try:
-                        schedutils.set_affinity(tid, new_affinity)
-                        curr_affinity = schedutils.get_affinity(tid)
-                    # old python-schedutils incorrectly raised SystemError
-                    except(SystemError, OSError) as err:
+                        os.sched_setaffinity(tid, new_affinity)
+                        curr_affinity = os.sched_getaffinity(tid)
+                    except OSError as err:
                         if err.args[0] == errno.ESRCH:
                             continue
                         raise err
@@ -254,8 +250,7 @@ def move_threads_to_cpu(cpus, pid_list, set_affinity_warning=None, spread=False)
                         print("move_threads_to_cpu: %s " % \
                           (_("could not change %(pid)d affinity to %(new_affinity)s") % \
                            {'pid':pid, 'new_affinity':new_affinity}))
-        # old python-schedutils incorrectly raised SystemError
-        except (SystemError, OSError) as err:
+        except OSError as err:
             if err.args[0] == errno.ESRCH:
                 # process died
                 continue
@@ -304,9 +299,8 @@ def move_irqs_to_cpu(cpus, irq_list, spread=False):
         if pid:
             pid = int(pid[0])
             try:
-                schedutils.set_affinity(pid, new_affinity)
-            # old python-schedutils incorrectly raised SystemError
-            except(SystemError, OSError) as err:
+                os.sched_setaffinity(pid, new_affinity)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     unprocessed.append(i)
                     changed -= 1
@@ -354,9 +348,8 @@ def isolate_cpus(cpus, nr_cpus):
         if procfs.cannot_set_affinity(ps, pid):
             continue
         try:
-            affinity = schedutils.get_affinity(pid)
-        # old python-schedutils incorrectly raised SystemError
-        except (SystemError, OSError) as err:
+            affinity = os.sched_getaffinity(pid)
+        except OSError as err:
             if err.args[0] == errno.ESRCH:
                 continue
             if err.args[0] == errno.EINVAL:
@@ -367,9 +360,8 @@ def isolate_cpus(cpus, nr_cpus):
             previous_pid_affinities[pid] = copy.copy(affinity)
             affinity = affinity_remove_cpus(affinity, cpus, nr_cpus)
             try:
-                schedutils.set_affinity(pid, affinity)
-            # old python-schedutils incorrectly raised SystemError
-            except (SystemError, OSError) as err:
+                os.sched_setaffinity(pid, affinity)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 if err.args[0] == errno.EINVAL:
@@ -384,9 +376,8 @@ def isolate_cpus(cpus, nr_cpus):
             if procfs.cannot_set_thread_affinity(ps, pid, tid):
                 continue
             try:
-                affinity = schedutils.get_affinity(tid)
-            # old python-schedutils incorrectly raised SystemError
-            except (SystemError, OSError) as err:
+                affinity = os.sched_getaffinity(tid)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 if err.args[0] == errno.EINVAL:
@@ -397,9 +388,8 @@ def isolate_cpus(cpus, nr_cpus):
                 previous_pid_affinities[tid] = copy.copy(affinity)
                 affinity = affinity_remove_cpus(affinity, cpus, nr_cpus)
                 try:
-                    schedutils.set_affinity(tid, affinity)
-                # old python-schedutils incorrectly raised SystemError
-                except (SystemError, OSError) as err:
+                    os.sched_setaffinity(tid, affinity)
+                except OSError as err:
                     if err.args[0] == errno.ESRCH:
                         continue
                     if err.args[0] == errno.EINVAL:
@@ -436,9 +426,8 @@ def include_cpus(cpus, nr_cpus):
         if procfs.cannot_set_affinity(ps, pid):
             continue
         try:
-            affinity = schedutils.get_affinity(pid)
-        # old python-schedutils incorrectly raised SystemError
-        except (SystemError, OSError) as err:
+            affinity = os.sched_getaffinity(pid)
+        except OSError as err:
             if err.args[0] == errno.ESRCH:
                 continue
             raise err
@@ -446,9 +435,8 @@ def include_cpus(cpus, nr_cpus):
             previous_pid_affinities[pid] = copy.copy(affinity)
             affinity = list(set(affinity + cpus))
             try:
-                schedutils.set_affinity(pid, affinity)
-            # old python-schedutils incorrectly raised SystemError
-            except (SystemError, OSError) as err:
+                os.sched_setaffinity(pid, affinity)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 raise err
@@ -460,9 +448,8 @@ def include_cpus(cpus, nr_cpus):
             if procfs.cannot_set_thread_affinity(ps, pid, tid):
                 continue
             try:
-                affinity = schedutils.get_affinity(tid)
-            # old python-schedutils incorrectly raised SystemError
-            except (SystemError, OSError) as err:
+                affinity = os.sched_getaffinity(tid)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 raise err
@@ -470,9 +457,8 @@ def include_cpus(cpus, nr_cpus):
                 previous_pid_affinities[tid] = copy.copy(affinity)
                 affinity = list(set(affinity + cpus))
                 try:
-                    schedutils.set_affinity(tid, affinity)
-                # old python-schedutils incorrectly raised SystemError
-                except (SystemError, OSError) as err:
+                    os.sched_setaffinity(tid, affinity)
+                except OSError as err:
                     if err.args[0] == errno.ESRCH:
                         continue
                     raise err
@@ -524,7 +510,7 @@ def get_policy_and_rtprio(parm):
     rtprio = 0
     policy = None
     if parms[0].upper() in ["OTHER", "BATCH", "IDLE", "FIFO", "RR"]:
-        policy = schedutils.schedfromstr("SCHED_%s" % parms[0].upper())
+        policy = tuna_sched.sched_fromstr("SCHED_%s" % parms[0].upper())
         if len(parms) > 1:
             rtprio = int(parms[1])
         elif parms[0].upper() in ["FIFO", "RR"]:
@@ -538,9 +524,8 @@ def get_policy_and_rtprio(parm):
 def thread_filtered(tid, cpus_filtered, show_kthreads, show_uthreads):
     if cpus_filtered:
         try:
-            affinity = schedutils.get_affinity(tid)
-        # old python-schedutils incorrectly raised SystemError
-        except (SystemError, OSError) as err:
+            affinity = os.sched_getaffinity(tid)
+        except OSError as err:
             if err.args[0] == errno.ESRCH:
                 return False
             raise err
@@ -565,9 +550,10 @@ def irq_filtered(irq, irqs, cpus_filtered, is_root):
     return False
 
 def thread_set_priority(tid, policy, rtprio):
+    param = os.sched_param(rtprio)
     if not policy and policy != 0:
-        policy = schedutils.get_scheduler(tid)
-    schedutils.set_scheduler(tid, policy, rtprio)
+        policy = os.sched_getscheduler(tid)
+    os.sched_setscheduler(tid, policy, param)
 
 def threads_set_priority(tids, parm, affect_children=False):
     try:
@@ -579,8 +565,7 @@ def threads_set_priority(tids, parm, affect_children=False):
     for tid in tids:
         try:
             thread_set_priority(tid, policy, rtprio)
-        # old python-schedutils incorrectly raised SystemError
-        except (SystemError, OSError) as err:
+        except OSError as err:
             if err.args[0] == errno.ESRCH:
                 continue
             raise err
@@ -589,8 +574,7 @@ def threads_set_priority(tids, parm, affect_children=False):
                 if child != tid:
                     try:
                         thread_set_priority(child, policy, rtprio)
-                    # old python-schedutils incorrectly raised SystemError
-                    except(SystemError, OSError) as err:
+                    except OSError as err:
                         if err.args[0] == errno.ESRCH:
                             continue
                         raise err
@@ -619,10 +603,9 @@ def get_kthread_sched_tunings(proc=None):
         if iskthread(pid) and not name.startswith("migration/"):
             rtprio = int(proc[pid]["stat"]["rt_priority"])
             try:
-                policy = schedutils.get_scheduler(pid)
-                affinity = schedutils.get_affinity(pid)
-            # old python-schedutils incorrectly raised SystemError
-            except(SystemError, OSError) as err:
+                policy = os.sched_getscheduler(pid)
+                affinity = os.sched_getaffinity(pid)
+            except OSError as err:
                 if err.args[0] == errno.ESRCH:
                     continue
                 raise err
@@ -646,7 +629,7 @@ def run_command(cmd, policy, rtprio, cpu_list):
                 sys.exit(2)
         if cpu_list:
             try:
-                schedutils.set_affinity(pid, cpu_list)
+                os.sched_setaffinity(pid, cpu_list)
             except (SystemError, OSError) as err:
                 print("tuna: %s" % err)
                 sys.exit(2)
@@ -718,7 +701,7 @@ def generate_rtgroups(filename, kthreads, nr_cpus):
             mask = ",".join([hex(a) for a in \
                      procfs.hexbitmask(kt.affinity, nr_cpus)])
         f.write("%s:%c:%d:%s:\[%s\]$\n" % (name, \
-                           schedutils.schedstr(kt.policy)[6].lower(), \
+                           tuna_sched.sched_str(kt.policy)[6].lower(), \
                             kt.rtprio, mask, regex))
     f.close()
 

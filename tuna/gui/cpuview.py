@@ -9,7 +9,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 from gi.repository import Gdk
 from gi.repository import GObject
-import schedutils
+import tuna.tuna_sched as tuna_sched
 import procfs
 from tuna import sysfs, tuna, gui
 
@@ -337,7 +337,7 @@ class cpuview:
         affinities = self.previous_pid_affinities
         for pid in list(affinities.keys()):
             try:
-                schedutils.set_affinity(pid, affinities[pid])
+                os.sched_setaffinity(pid, affinities[pid])
             except:
                 pass
 

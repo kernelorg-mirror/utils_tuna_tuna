@@ -26,7 +26,7 @@ import gettext
 import locale
 from functools import reduce
 import ethtool
-import schedutils
+import tuna.tuna_sched as tuna_sched
 import procfs
 from tuna import tuna, sysfs
 
@@ -203,13 +203,13 @@ def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
                    sock_inode_re, cgroups):
     global irqs
     try:
-        affinity = format_affinity(schedutils.get_affinity(pid))
-    except (SystemError, OSError) as e:  # old python-schedutils incorrectly raised SystemError
+        affinity = format_affinity(os.sched_getaffinity(pid))
+    except OSError as e:
         if e.args[0] == errno.ESRCH:
             return
         raise e
 
-    sched = schedutils.schedstr(schedutils.get_scheduler(pid))[6:]
+    sched = tuna_sched.sched_str(os.sched_getscheduler(pid))[6:]
     rtprio = int(ps[pid]["stat"]["rt_priority"])
     cgout = ps[pid]["cgroups"]
     cmd = ps[pid]["stat"]["comm"]
@@ -288,8 +288,8 @@ def ps_show(ps, affect_children, thread_list, cpu_list,
         if not in_irq_list and thread_list and pid not in thread_list:
             continue
         try:
-            affinity = schedutils.get_affinity(pid)
-        except (SystemError, OSError) as e:  # old python-schedutils incorrectly raised SystemError
+            affinity = os.sched_getaffinity(pid)
+        except OSError as e:
             if e.args[0] == errno.ESRCH:
                 continue
             raise e
@@ -597,8 +597,7 @@ def main():
             else:
                 try:
                     tuna.threads_set_priority(thread_list, a, affect_children)
-                # old python-schedutils incorrectly raised SystemError
-                except (SystemError, OSError) as err:
+                except OSError as err:
                     print("tuna: %s" % err)
                     sys.exit(2)
         elif o in ("-P", "--show_threads"):

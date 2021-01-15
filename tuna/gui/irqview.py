@@ -8,7 +8,7 @@ from gi.repository import GObject
 import os
 from functools import reduce
 import ethtool
-import schedutils
+import tuna.tuna_sched as tuna_sched
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -46,7 +46,7 @@ class irq_druid:
             pid = pids[0]
             prio = int(ps[pid]["stat"]["rt_priority"])
             self.create_policy_model(self.sched_policy)
-            self.sched_policy.set_active(schedutils.get_scheduler(pid))
+            self.sched_policy.set_active(os.sched_getscheduler(pid))
             self.sched_pri.set_value(prio)
             text.set_markup(
                 "IRQ <b>%u</b> (PID <b>%u</b>), pri <b>%u</b>, aff <b>%s</b>, <tt><b>%s</b></tt>" %
@@ -68,13 +68,13 @@ class irq_druid:
         policy.add_attribute(renderer, "text", COL_TEXT)
         for pol in range(4):
             row = list_store.append()
-            list_store.set(row, COL_TEXT, schedutils.schedstr(pol),
+            list_store.set(row, COL_TEXT, tuna_sched.sched_str(pol),
                            COL_SCHED, pol)
         policy.set_model(list_store)
 
     def on_sched_policy_combo_changed(self, button):
         new_policy = self.sched_policy.get_active()
-        if new_policy in (schedutils.SCHED_FIFO, schedutils.SCHED_RR):
+        if new_policy in (os.SCHED_FIFO, os.SCHED_RR):
             can_change_pri = True
         else:
             can_change_pri = False
@@ -201,7 +201,7 @@ class irqview:
             if pids:
                 pid = pids[0]
                 prio = int(self.ps[pid]["stat"]["rt_priority"])
-                sched = schedutils.schedstr(schedutils.get_scheduler(pid))[6:]
+                sched = tuna_sched.sched_str(os.sched_getscheduler(pid))[6:]
             else:
                 sched = ""
                 pid = -1
