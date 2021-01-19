@@ -1,5 +1,5 @@
 %{!?python_sitelib: %define python_sitelib %(%{__python} -c "from distutils.sysconfig import get_python_lib; print get_python_lib()")}
-%{!?python_ver: %define python_ver %(%{__python} -c "import sys ; print sys.version[:3]")}
+%{!?python_ver: %define python_ver %(%{__python} -c "import sys ; print(sys.version[:3])")}
 
 Name: tuna
 Version: 0.14.1
