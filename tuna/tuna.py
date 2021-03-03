@@ -431,9 +431,9 @@ def include_cpus(cpus, nr_cpus):
             if err.args[0] == errno.ESRCH:
                 continue
             raise err
-        if set(affinity).intersection(set(cpus)) != set(cpus):
+        if affinity.intersection(set(cpus)) != set(cpus):
             previous_pid_affinities[pid] = copy.copy(affinity)
-            affinity = list(set(affinity + cpus))
+            affinity = list(affinity) + cpus
             try:
                 os.sched_setaffinity(pid, affinity)
             except OSError as err:
@@ -453,9 +453,9 @@ def include_cpus(cpus, nr_cpus):
                 if err.args[0] == errno.ESRCH:
                     continue
                 raise err
-            if set(affinity).intersection(set(cpus)) != set(cpus):
+            if affinity.intersection(set(cpus)) != set(cpus):
                 previous_pid_affinities[tid] = copy.copy(affinity)
-                affinity = list(set(affinity + cpus))
+                affinity = list(affinity) + cpus
                 try:
                     os.sched_setaffinity(tid, affinity)
                 except OSError as err:
