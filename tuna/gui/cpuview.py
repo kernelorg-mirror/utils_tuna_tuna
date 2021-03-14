@@ -229,7 +229,7 @@ class cpu_socket_frame(Gtk.Frame):
             isolate_socket.show()
         restore.show()
 
-        menu.popup(None, None, None, event.button, event.time)
+        menu.popup(None, None, None, event, event.button, event.time)
 
     def filter_toggled(self, cell, path, model):
         # get toggled iter
@@ -275,7 +275,7 @@ class cpuview:
         for socket_id in socket_ids:
             frame = cpu_socket_frame(socket_id,
                                      self.cpus.sockets[str(socket_id)], self)
-            box.pack_start(frame, False, False, 0)
+            box.pack_start(frame, False, False, 2)
             self.socket_frames[socket_id] = frame
             if self.nr_sockets > 1:
                 if column == columns:
