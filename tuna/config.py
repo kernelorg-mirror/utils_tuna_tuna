@@ -47,7 +47,7 @@ class Config:
             self.temp = configparser.RawConfigParser()
             self.temp.read(self.configFile)
             self.temp.set('global', 'lastFile', filename)
-            with open(self.configFile, 'wb') as cfgfile:
+            with open(self.configFile, 'w') as cfgfile:
                 self.temp.write(cfgfile)
             self.config['lastfile'] = filename
 
@@ -317,7 +317,7 @@ class Config:
 
     def saveSnapshot(self, data):
         tempconfig = configparser.RawConfigParser()
-        tempconfig.readfp(io.BytesIO(self.cache))
+        tempconfig.readfp(io.StringIO(self.cache))
         snapcat = tempconfig.items('categories')
         out = {}
         for opt, val in snapcat:
