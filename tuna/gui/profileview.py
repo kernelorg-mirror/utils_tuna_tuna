@@ -54,8 +54,11 @@ class profileview:
 
     def clearConfig(self):
         try:
+            if self.configHandler:
+                self.configs.disconnect(self.configHandler)
             self.config_store.clear()
             self.combo_store.clear()
+            self.configHandler = self.configs.connect('cursor_changed', self.changeProfile)
         except:
             pass
 
@@ -66,19 +69,23 @@ class profileview:
             self.configs
             self.configFileCombo
         except AttributeError:
+            self.configHandler = None
             self.config_store = Gtk.ListStore(str)
             self.configs = self.configFileTree
             self.configFileTree.append_column(Gtk.TreeViewColumn('Profile Name', Gtk.CellRendererText(), text=0))
-            self.configHandler = self.configs.connect('cursor_changed', self.changeProfile)
             self.configs.set_model(self.config_store)
             self.combo_store = Gtk.ListStore(str)
             self.configFileCombo.set_model(self.combo_store)
             cell = Gtk.CellRendererText()
             self.configFileCombo.pack_start(cell, True)
             self.configFileCombo.add_attribute(cell, "text", 0)
+
+        if self.configHandler:
+            self.configs.disconnect(self.configHandler)
         self.config_store.append([config])
         self.configs.show()
         self.combo_store.append([config])
+        self.configHandler = self.configs.connect('cursor_changed', self.changeProfile)
         self.configFileCombo.show()
 
     def changeProfile(self, config):
