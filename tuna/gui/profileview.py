@@ -352,7 +352,7 @@ class profileview:
         entry.connect('activate', lambda _: d.response(Gtk.ResponseType.OK))
         d.set_default_response(Gtk.ResponseType.OK)
         r = d.run()
-        text = entry.get_text().decode('utf8')
+        text = entry.get_text()
         d.destroy()
         if r == Gtk.ResponseType.OK:
             return text
