@@ -308,11 +308,11 @@ class irqview:
 
         menu = Gtk.Menu()
 
-        setattr = Gtk.MenuItem(_("_Set IRQ attributes"))
+        setattr = Gtk.MenuItem(_("_Set IRQ attributes"), use_underline = True)
         if self.refreshing:
-            refresh = Gtk.MenuItem(_("Sto_p refreshing the IRQ list"))
+            refresh = Gtk.MenuItem(_("Sto_p refreshing the IRQ list"), use_underline = True)
         else:
-            refresh = Gtk.MenuItem(_("_Refresh the IRQ list"))
+            refresh = Gtk.MenuItem(_("_Refresh the IRQ list"), use_underline = True)
 
         menu.add(setattr)
         menu.add(refresh)

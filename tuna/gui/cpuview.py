@@ -196,12 +196,12 @@ class cpu_socket_frame(Gtk.Frame):
 
         menu = Gtk.Menu()
 
-        include = Gtk.MenuItem(_("I_nclude CPU"))
-        isolate = Gtk.MenuItem(_("_Isolate CPU"))
+        include = Gtk.MenuItem(_("I_nclude CPU"), use_underline = True)
+        isolate = Gtk.MenuItem(_("_Isolate CPU"), use_underline = True)
         if self.creator.nr_sockets > 1:
-            include_socket = Gtk.MenuItem(_("I_nclude CPU Socket"))
-            isolate_socket = Gtk.MenuItem(_("_Isolate CPU Socket"))
-        restore = Gtk.MenuItem(_("_Restore CPU"))
+            include_socket = Gtk.MenuItem(_("I_nclude CPU Socket"), use_underline = True)
+            isolate_socket = Gtk.MenuItem(_("_Isolate CPU Socket"), use_underline = True)
+        restore = Gtk.MenuItem(_("_Restore CPU"), use_underline = True)
 
         menu.add(include)
         menu.add(isolate)

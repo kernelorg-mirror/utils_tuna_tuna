@@ -629,25 +629,25 @@ class procview:
 
         menu = Gtk.Menu()
 
-        setattr = Gtk.MenuItem(_("_Set process attributes"))
+        setattr = Gtk.MenuItem(_("_Set process attributes"), use_underline = True)
         if self.refreshing:
-            refresh = Gtk.MenuItem(_("Sto_p refreshing the process list"))
+            refresh = Gtk.MenuItem(_("Sto_p refreshing the process list"), use_underline = True)
         else:
-            refresh = Gtk.MenuItem(_("_Refresh the process list"))
+            refresh = Gtk.MenuItem(_("_Refresh the process list"), use_underline = True)
 
         if self.show_kthreads:
-            kthreads = Gtk.MenuItem(_("_Hide kernel threads"))
+            kthreads = Gtk.MenuItem(_("_Hide kernel threads"), use_underline = True)
         else:
-            kthreads = Gtk.MenuItem(_("_Show kernel threads"))
+            kthreads = Gtk.MenuItem(_("_Show kernel threads"), use_underline = True)
 
         if self.show_uthreads:
-            uthreads = Gtk.MenuItem(_("_Hide user threads"))
+            uthreads = Gtk.MenuItem(_("_Hide user threads"), use_underline = True)
         else:
-            uthreads = Gtk.MenuItem(_("_Show user threads"))
+            uthreads = Gtk.MenuItem(_("_Show user threads"), use_underline = True)
 
-        help = Gtk.MenuItem(_("_What is this?"))
+        help = Gtk.MenuItem(_("_What is this?"), use_underline = True)
 
-        save_kthreads_tunings = Gtk.MenuItem(_("_Save kthreads tunings"))
+        save_kthreads_tunings = Gtk.MenuItem(_("_Save kthreads tunings"), use_underline = True)
 
         menu.add(save_kthreads_tunings)
         menu.add(setattr)
