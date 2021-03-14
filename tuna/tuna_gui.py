@@ -75,6 +75,8 @@ class main_gui:
         event_handlers = {
             "on_mainbig_window_delete_event"
             : self.on_mainbig_window_delete_event,
+            "on_mainbig_window_destroy_event"
+            : self.on_mainbig_window_delete_event,
             "on_processlist_button_press_event"
             : self.procview.on_processlist_button_press_event,
             "on_irqlist_button_press_event"
