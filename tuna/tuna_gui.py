@@ -37,7 +37,7 @@ class main_gui:
             if os.access(tuna_glade, os.F_OK):
                 break
         self.wtree = Gtk.Builder()
-        self.wtree.add_from_file(tuna_glade)
+        self.wtree.add_objects_from_file(tuna_glade, ("mainbig_window", "tuna"))
         #self.wtree = Gtk.glade.XML(tuna_glade, "mainbig_window", "tuna")
         self.ps = procfs.pidstats()
         self.irqs = procfs.interrupts()

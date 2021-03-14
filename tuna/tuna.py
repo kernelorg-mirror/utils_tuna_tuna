@@ -530,7 +530,7 @@ def thread_filtered(tid, cpus_filtered, show_kthreads, show_uthreads):
                 return False
             raise err
 
-        if set(cpus_filtered + affinity) == set(cpus_filtered):
+        if set(cpus_filtered + list(affinity)) == set(cpus_filtered):
             return True
 
     if not (show_kthreads and show_uthreads):

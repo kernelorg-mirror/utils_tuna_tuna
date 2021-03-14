@@ -1,4 +1,5 @@
 import re
+import os
 import tuna.tuna_sched as tuna_sched
 
 import gi
@@ -29,7 +30,7 @@ class process_druid:
         self.pid_info = pid_info
         self.nr_cpus = nr_cpus
         self.window = Gtk.Builder()
-        self.window.add_from_file(gladefile)
+        self.window.add_objects_from_file(gladefile, ("set_process_attributes", "tuna"))
 #        self.window = Gtk.glade.XML(gladefile, "set_process_attributes", "tuna")
         self.dialog = self.window.get_object("set_process_attributes")
         pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
@@ -410,7 +411,6 @@ class procview:
             pass
 
         new_value[self.COL_CMDLINE] = procfs.process_cmdline(thread_info)
-
         gui.set_store_columns(self.tree_store, iter, new_value)
 
     def show(self, force_refresh=False):
@@ -671,7 +671,7 @@ class procview:
         uthreads.show()
         help.show()
 
-        menu.popup(None, None, None, event.button, event.time)
+        menu.popup(None, None, None, event, event.button, event.time)
 
     def toggle_mask_cpu(self, cpu, enabled):
         if not enabled:

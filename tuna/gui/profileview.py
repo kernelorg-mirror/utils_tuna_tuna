@@ -87,7 +87,7 @@ class profileview:
             temp = f.read()
             f.close()
             self.profileContentBuffer = self.profileContent.get_buffer()
-            buff = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter())
+            buff = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter(), False)
             if temp != buff:
                 dialog = Gtk.MessageDialog(None, \
                     Gtk.DialogFlags.MODAL \
@@ -114,14 +114,14 @@ class profileview:
     def on_SaveButton_clicked(self, widget):
         try:
             self.profileContentBuffer = self.profileContent.get_buffer()
-            self.config.cache = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter())
+            self.config.cache = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter(), False)
             self.config.cacheToFile(self.config.cacheFileName)
         except IOError as e:
             self.show_mbox_warning(_("Cannot write to config file: %s") % (self.config.cacheFileName))
 
     def on_UpdateButton_clicked(self, widget):
         self.profileContentBuffer = self.profileContent.get_buffer()
-        self.temp = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter())
+        self.temp = self.profileContentBuffer.get_text(self.profileContentBuffer.get_start_iter(), self.profileContentBuffer.get_end_iter(), False)
         try:
             if not self.config.loadDirect(self.temp):
                 self.commonview.updateCommonView()
@@ -215,7 +215,7 @@ class profileview:
                 context.append(item)
 
                 context.show_all()
-                context.popup(None, None, None, event.button, time)
+                context.popup(None, None, None, event, event.button, time)
             return True
 
     def get_current_tree_selection(self):

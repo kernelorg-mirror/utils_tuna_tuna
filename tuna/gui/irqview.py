@@ -20,7 +20,8 @@ class irq_druid:
         self.irqs = irqs
         self.ps = ps
         self.irq = irq
-        self.window = Gtk.Builder(gladefile)
+        self.window = Gtk.Builder()
+        self.window.add_objects_from_file(gladefile, ("set_irq_attributes", "tuna"))
         #self.window = Gtk.glade.XML(gladefile, "set_irq_attributes", "tuna")
         self.dialog = self.window.get_object("set_irq_attributes")
         pixbuf = self.dialog.render_icon(Gtk.STOCK_PREFERENCES,
@@ -322,7 +323,7 @@ class irqview:
         setattr.show()
         refresh.show()
 
-        menu.popup(None, None, None, event.button, event.time)
+        menu.popup(None, None, None, event, event.button, event.time)
 
     def toggle_mask_cpu(self, cpu, enabled):
         if not enabled:

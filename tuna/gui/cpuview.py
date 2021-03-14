@@ -47,10 +47,9 @@ class cpu_socket_frame(Gtk.Frame):
 
     def __init__(self, socket, cpus, creator):
 
+        GObject.GObject.__init__(self)
         if creator.nr_sockets > 1:
-            GObject.GObject.__init__(self, _("Socket %s") % socket)
-        else:
-            GObject.GObject.__init__(self)
+            self.set_label(_("Socket %s") % socket)
 
         self.socket = socket
         self.cpus = cpus
@@ -268,7 +267,7 @@ class cpuview:
             columns = math.ceil(math.sqrt(self.nr_sockets))
             rows = math.ceil(self.nr_sockets / columns)
             box = Gtk.HBox()
-            vbox.pack_start(box, True, True)
+            vbox.pack_start(box, True, True, 0)
         else:
             box = vbox
 
@@ -281,7 +280,7 @@ class cpuview:
             if self.nr_sockets > 1:
                 if column == columns:
                     box = Gtk.HBox()
-                    vbox.pack_start(box, True, True)
+                    vbox.pack_start(box, True, True, 0)
                     column = 1
                 else:
                     column += 1
@@ -298,10 +297,8 @@ class cpuview:
         req = frame.get_preferred_size()
         # FIXME: what is the slack we have
         # to add to every row and column?
-        #width = req[0] + 16
-        width = 16
-        #height = req[1] + 20
-        height = 20
+        width = req.minimum_size.width + 16
+        height = req.minimum_size.height + 40
         if self.nr_sockets > 1:
             width *= columns
             height *= rows
