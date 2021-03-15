@@ -267,7 +267,7 @@ class cpuview:
             columns = math.ceil(math.sqrt(self.nr_sockets))
             rows = math.ceil(self.nr_sockets / columns)
             box = Gtk.HBox()
-            vbox.pack_start(box, True, True, 0)
+            vbox.pack_start(box, False, False, 2)
         else:
             box = vbox
 
@@ -280,7 +280,7 @@ class cpuview:
             if self.nr_sockets > 1:
                 if column == columns:
                     box = Gtk.HBox()
-                    vbox.pack_start(box, True, True, 0)
+                    vbox.pack_start(box, False, False, 2)
                     column = 1
                 else:
                     column += 1
