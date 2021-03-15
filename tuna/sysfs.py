@@ -10,7 +10,8 @@ class cpu:
         self.reload()
 
     def __lt__(self, other):
-        self.name < other.name
+        # Previously it is assumed that name[:3] == "cpu" and name[3].isdigit(), so:
+        int(self.name[3:]) < int(other.name[3:])
 
     def readfile(self, name):
         try:
@@ -89,10 +90,11 @@ class cpus:
                 else:
                     self.sockets[socket] = [c, ]
 
-                sockets_to_sort.append(socket)
+                if socket not in sockets_to_sort:
+                    sockets_to_sort.append(socket)
 
-            for socket in sockets_to_sort:
-                self.sockets[socket].sort()
+        for socket in sockets_to_sort:
+            self.sockets[socket].sort(key=lambda x: int(x.name[3:]))
 
 if __name__ == '__main__':
 
