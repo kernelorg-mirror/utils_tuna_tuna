@@ -504,7 +504,7 @@ def main():
                 "config_file_list=", "run="]
         if have_inet_diag:
             short += "n"
-            int.append("show_sockets")
+            long.append("show_sockets")
         opts, args = getopt.getopt(sys.argv[1:], short, long)
     except getopt.GetoptError as err:
         usage()
