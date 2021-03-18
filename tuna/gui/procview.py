@@ -46,6 +46,7 @@ class process_druid:
         #self.window.signal_autoconnect(event_handlers)
         self.window.connect_signals(event_handlers)
         self.sched_pri = self.window.get_object("sched_pri_spin")
+        self.sched_pri.set_range(0, 127)
         self.sched_policy = self.window.get_object("sched_policy_combo")
         self.regex_edit = self.window.get_object("cmdline_regex")
         self.affinity = self.window.get_object("affinity_text")

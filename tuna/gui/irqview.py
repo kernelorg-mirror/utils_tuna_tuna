@@ -34,6 +34,7 @@ class irq_druid:
         self.window.connect_signals(event_handlers)
 
         self.sched_pri = self.window.get_object("irq_pri_spinbutton")
+        self.sched_pri.set_range(0, 127)
         self.sched_policy = self.window.get_object("irq_policy_combobox")
         self.affinity = self.window.get_object("irq_affinity_text")
         text = self.window.get_object("irq_text")
