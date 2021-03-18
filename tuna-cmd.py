@@ -84,6 +84,7 @@ def usage():
                  {"irqlist": _('IRQ-LIST')}))
     print(fmt % ('-r, --run=' + _('COMMAND'),   _('fork a new process and run the %(command)s') %
                  {"command": _('COMMAND')}))
+    print(fmt % ('-R, --refresh=' + _('MSEC'),   _('Refresh the GUI every MSEC milliseconds')))
     print(fmt % ('-s, --save=' + _('FILENAME'), _('Save kthreads sched tunables to %(filename)s') %
                  {"filename": _('FILENAME')}))
     print(fmt % ('-S, --sockets=' +
@@ -494,14 +495,14 @@ def main():
 
     i18n_init()
     try:
-        short = "a:c:CfgGhiIKlmNp:PQq:r:s:S:t:UvWx"
+        short = "a:c:CfgGhiIKlmNp:PQq:r:R:s:S:t:UvWx"
         long = ["cpus=", "affect_children", "filter", "gui", "help",
                 "isolate", "include", "no_kthreads", "move", "nohz_full",
                 "show_sockets", "priority=", "show_threads",
                 "show_irqs", "irqs=",
                 "save=", "sockets=", "threads=", "no_uthreads",
                 "version", "what_is", "spread", "cgroup", "config_file_apply=",
-                "config_file_list=", "run="]
+                "config_file_list=", "run=", "refresh="]
         if have_inet_diag:
             short += "n"
             long.append("show_sockets")
@@ -526,6 +527,7 @@ def main():
     affect_children = False
     show_sockets = False
     p_waiting_action = False
+    gui_refresh = 2500
 
     for o, a in opts:
         if o in ("-h", "--help"):
@@ -578,6 +580,14 @@ def main():
             filter = True
         elif o in ("-g", "--gui"):
             run_gui = True
+        elif o in ("-R", "--refresh"):
+            run_gui = True
+            (op, a) = pick_op(a)
+            try:
+                gui_refresh=int(a)
+            except Exception as err:
+                print("tuna: --refresh %s" % err)
+                sys.exit(2)
         elif o in ("-i", "--isolate"):
             if not cpu_list:
                 print("tuna: --isolate " + _("requires a cpu list!"))
@@ -737,7 +747,7 @@ def main():
 
         try:
             cpus_filtered = filter and cpu_list or []
-            app = tuna_gui.main_gui(kthreads, uthreads, cpus_filtered)
+            app = tuna_gui.main_gui(kthreads, uthreads, cpus_filtered, gui_refresh)
             app.run()
         except KeyboardInterrupt:
             pass

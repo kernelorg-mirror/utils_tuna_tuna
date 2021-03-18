@@ -23,7 +23,7 @@ tuna_glade = None
 
 class main_gui:
 
-    def __init__(self, show_kthreads=True, show_uthreads=True, cpus_filtered=[]):
+    def __init__(self, show_kthreads=True, show_uthreads=True, cpus_filtered=[], refresh_time=2500):
         global tuna_glade
 
         (app, localedir) = ('tuna', '/usr/share/locale')
@@ -55,7 +55,7 @@ class main_gui:
             self.wtree.get_object("vpaned1"),
             self.wtree.get_object("hpaned2"),
             self.wtree.get_object("cpuview"),
-            self.procview, self.irqview, cpus_filtered)
+            self.procview, self.irqview, cpus_filtered, refresh_time)
 
         self.config = Config()
         self.check_env()
@@ -106,7 +106,7 @@ class main_gui:
 
         self.ps.reload_threads()
         self.show()
-        self.timer = GObject.timeout_add(2500, self.refresh)
+        self.timer = GObject.timeout_add(refresh_time, self.refresh)
         try:
             self.icon = Gtk.status_icon_new_from_stock(Gtk.STOCK_PREFERENCES)
             self.icon.connect("activate", self.on_status_icon_activate)

@@ -246,7 +246,7 @@ class cpu_socket_frame(Gtk.Frame):
 
 class cpuview:
 
-    def __init__(self, vpaned, hpaned, window, procview, irqview, cpus_filtered):
+    def __init__(self, vpaned, hpaned, window, procview, irqview, cpus_filtered, refresh_time):
         self.cpus = sysfs.cpus()
         self.cpustats = procfs.cpusstats()
         self.socket_frames = {}
@@ -306,7 +306,7 @@ class cpuview:
         vpaned.set_position(int(height))
         hpaned.set_position(int(width))
 
-        self.timer = GObject.timeout_add(3000, self.refresh)
+        self.timer = GObject.timeout_add(refresh_time, self.refresh)
 
     def isolate_cpus(self, cpus):
         self.previous_pid_affinities, \
