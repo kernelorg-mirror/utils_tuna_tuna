@@ -454,7 +454,7 @@ class procview:
                     # removed and now row is the next one
                     continue
                     # removed and its the last one
-                    break
+                break
             else:
                 try:
                     self.set_thread_columns(row, tid, threads[tid])
