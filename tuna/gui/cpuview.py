@@ -4,6 +4,7 @@
 from functools import reduce
 
 import math
+import os
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
