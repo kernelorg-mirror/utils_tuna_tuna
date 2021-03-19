@@ -40,11 +40,14 @@ Set thread scheduler tunables: POLICY and RTPRIO. POLICY is one of OTHER, FIFO, 
 \fB\-P\fR, \fB\-\-show_threads\fR
 Show thread list.
 .TP
-\fB\-s\fR, \fB\-\-save\fR=\fIFILENAME\fR
-Save kthreads sched tunables to FILENAME.
-.TP
 \fB\-r\fR, \fB\-\-run\fR=\fI"COMMAND"\fR
 Run the COMMAND. If arguments are passed, the entire command line must be provided inside "quotes". Modifiers \fB-c\fR and \fB-p\fR can be used to set the affinity and scheduler tunables of the given COMMAND. The arg[0] (i.e. the command) will be set in THREAD\-LIST. Likewise the \fB-t\fR, the COMMAND accepts the prefix \fB+\fR and \fB-\fR as wildcards in order to be appended or removed from THREAD\-LIST, respectively.
+.TP
+\fB\-R\fR, \fB\-\-refresh\fR=\fIMSEC\fR
+Refresh the GUI every MSEC milliseconds
+.TP
+\fB\-s\fR, \fB\-\-save\fR=\fIFILENAME\fR
+Save kthreads sched tunables to FILENAME.
 .TP
 \fB\-v\fR, \fB\-\-version\fR
 Show version
