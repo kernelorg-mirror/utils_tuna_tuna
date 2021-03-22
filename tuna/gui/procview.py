@@ -466,8 +466,8 @@ class procview:
                         children = threads[tid]["threads"]
                     else:
                         children = {}
-                        child_row = self.tree_store.iter_children(row)
-                        self.update_rows(children, child_row, row)
+                    child_row = self.tree_store.iter_children(row)
+                    self.update_rows(children, child_row, row)
                 except: # thread doesn't exists anymore
                     if self.tree_store.remove(row):
                         # removed and now row is the next one
