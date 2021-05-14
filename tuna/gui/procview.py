@@ -214,7 +214,7 @@ class procview:
                gui.list_store_column(_("Command Line"), GObject.TYPE_STRING))
 
     def __init__(self, treeview, ps, show_kthreads, show_uthreads,
-                 cpus_filtered, gladefile):
+                 cpus_filtered, gladefile, disable_perf):
         self.ps = ps
         self.treeview = treeview
         self.nr_cpus = procfs.cpuinfo().nr_cpus
@@ -222,10 +222,11 @@ class procview:
         self.evlist_added = True
 
         self.evlist = None
-        try:
-            self.perf_init()
-        except: # No perf, poll /proc baby, poll
-            pass
+        if not disable_perf:
+            try:
+                self.perf_init()
+            except: # No perf, poll /proc baby, poll
+                pass
 
         if "voluntary_ctxt_switches" not in ps[1]["status"]:
             self.nr_columns = 5

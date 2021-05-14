@@ -59,6 +59,8 @@ def usage():
                  {"cpulist": _('CPU-LIST')}))
     print(fmt % ('-C, --affect_children',
                  _('Operation will affect children threads')))
+    print(fmt % ('-d, --disable_perf',
+                 _('Explicitly disable usage of perf in GUI for process view')))
     print(fmt % ('-f, --filter',
                  _('Display filter the selected entities')))
     print(fmt % ('-i, --isolate',               _('Move all threads away from %(cpulist)s') %
@@ -495,14 +497,14 @@ def main():
 
     i18n_init()
     try:
-        short = "a:c:CfgGhiIKlmNp:PQq:r:R:s:S:t:UvWx"
+        short = "a:c:dCfgGhiIKlmNp:PQq:r:R:s:S:t:UvWx"
         long = ["cpus=", "affect_children", "filter", "gui", "help",
                 "isolate", "include", "no_kthreads", "move", "nohz_full",
                 "show_sockets", "priority=", "show_threads",
                 "show_irqs", "irqs=",
                 "save=", "sockets=", "threads=", "no_uthreads",
                 "version", "what_is", "spread", "cgroup", "config_file_apply=",
-                "config_file_list=", "run=", "refresh="]
+                "config_file_list=", "run=", "refresh=", "disable_perf"]
         if have_inet_diag:
             short += "n"
             long.append("show_sockets")
@@ -528,6 +530,7 @@ def main():
     show_sockets = False
     p_waiting_action = False
     gui_refresh = 2500
+    disable_perf = False
 
     for o, a in opts:
         if o in ("-h", "--help"):
@@ -588,6 +591,9 @@ def main():
             except Exception as err:
                 print("tuna: --refresh %s" % err)
                 sys.exit(2)
+        elif o in ("-d", "--disable_perf"):
+            run_gui = True
+            disable_perf = True
         elif o in ("-i", "--isolate"):
             if not cpu_list:
                 print("tuna: --isolate " + _("requires a cpu list!"))
@@ -747,7 +753,7 @@ def main():
 
         try:
             cpus_filtered = filter and cpu_list or []
-            app = tuna_gui.main_gui(kthreads, uthreads, cpus_filtered, gui_refresh)
+            app = tuna_gui.main_gui(kthreads, uthreads, cpus_filtered, gui_refresh, disable_perf)
             app.run()
         except KeyboardInterrupt:
             pass

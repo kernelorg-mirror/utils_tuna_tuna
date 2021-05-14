@@ -23,7 +23,7 @@ tuna_glade = None
 
 class main_gui:
 
-    def __init__(self, show_kthreads=True, show_uthreads=True, cpus_filtered=[], refresh_time=2500):
+    def __init__(self, show_kthreads=True, show_uthreads=True, cpus_filtered=[], refresh_time=2500, disable_perf=False):
         global tuna_glade
 
         (app, localedir) = ('tuna', '/usr/share/locale')
@@ -46,7 +46,7 @@ class main_gui:
         self.procview = procview(
             self.wtree.get_object("processlist"),
             self.ps, show_kthreads, show_uthreads,
-            cpus_filtered, tuna_glade)
+            cpus_filtered, tuna_glade, disable_perf)
         self.irqview = irqview(
             self.wtree.get_object("irqlist"),
             self.irqs, self.ps, cpus_filtered,
