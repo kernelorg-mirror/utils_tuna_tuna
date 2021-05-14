@@ -146,7 +146,7 @@ class main_gui:
         if not self.procview.evlist: # Poll, as we don't have perf
             self.ps.reload()
             self.ps.reload_threads()
-            self.procview.show()
+        self.procview.show()
         self.irqview.refresh()
         return True
 

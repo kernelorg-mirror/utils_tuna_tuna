@@ -219,6 +219,7 @@ class procview:
         self.treeview = treeview
         self.nr_cpus = procfs.cpuinfo().nr_cpus
         self.gladefile = gladefile
+        self.evlist_added = True
 
         self.evlist = None
         try:
@@ -346,7 +347,7 @@ class procview:
                         else:
                             self.perf_counter[tid] = event.sample_period
 
-        self.show()
+        self.evlist_added = True  # Mark that event arrived, so next periodic show() will refresh GUI
         return True
 
     def perf_init(self):
@@ -425,9 +426,14 @@ class procview:
         # create the rows.
         if not self.refreshing and not force_refresh:
             return
-        row = self.tree_store.get_iter_first()
-        self.update_rows(self.ps, row, None)
-        self.treeview.show_all()
+
+        # If using perf only refresh if we saw at least a new event since last refresh
+        if not self.evlist or self.evlist_added:
+            self.evlist_added = None
+
+            row = self.tree_store.get_iter_first()
+            self.update_rows(self.ps, row, None)
+            self.treeview.show_all()
 
     def update_rows(self, threads, row, parent_row):
         new_tids = list(threads.keys())
