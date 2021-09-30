@@ -504,7 +504,7 @@ def main():
                 "show_irqs", "irqs=",
                 "save=", "sockets=", "threads=", "no_uthreads",
                 "version", "what_is", "spread", "cgroup", "config_file_apply=",
-                "config_file_list=", "run=", "refresh=", "disable_perf"]
+                "config_file_list", "run=", "refresh=", "disable_perf"]
         if have_inet_diag:
             short += "n"
             long.append("show_sockets")
@@ -570,7 +570,7 @@ def main():
                                  list(map(thread_mapper, a.split(","))))
                 op_list = list(set(op_list))
                 thread_list = do_list_op(op, thread_list, op_list)
-                # Check if a process name was especified and no
+                # Check if a process name was specified and no
                 # threads was found, which would result in an empty
                 # thread list, i.e. we would print all the threads
                 # in the system when we should print nothing.
