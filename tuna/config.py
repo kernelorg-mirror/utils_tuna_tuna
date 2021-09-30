@@ -7,7 +7,10 @@ import codecs
 import configparser
 from time import localtime, strftime
 from subprocess import Popen, PIPE, STDOUT, call
+import gi
+gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
+
 TUNED_CONF = """[sysctl]\n"""
 
 
