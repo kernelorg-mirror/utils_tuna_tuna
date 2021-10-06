@@ -633,14 +633,13 @@ def main():
         elif o in ("-n", "--show_sockets"):
             show_sockets = True
         elif o in ("-m", "--move", "-x", "--spread"):
+            spread = o in ("-x", "--spread")
             if not cpu_list:
-                print("tuna: --move " + _("requires a cpu list!"))
+                print("tuna: %s " % ("--spread" if spread else "--move") + _("requires a cpu list!"))
                 sys.exit(2)
             if not (thread_list or irq_list):
-                print("tuna: --move " + _("requires a list of threads/irqs!"))
+                print("tuna: %s " % ("--spread" if spread else "--move") + _("requires a list of threads/irqs!"))
                 sys.exit(2)
-
-            spread = o in ("-x", "--spread")
 
             if thread_list:
                 tuna.move_threads_to_cpu(cpu_list, thread_list, spread=spread)
