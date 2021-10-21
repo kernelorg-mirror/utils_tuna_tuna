@@ -751,7 +751,7 @@ def main():
             return
 
         try:
-            cpus_filtered = filter and cpu_list or []
+            cpus_filtered = filter if cpu_list else []
             app = tuna_gui.main_gui(kthreads, uthreads, cpus_filtered, gui_refresh, disable_perf)
             app.run()
         except KeyboardInterrupt:
