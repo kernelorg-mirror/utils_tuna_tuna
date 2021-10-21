@@ -650,7 +650,7 @@ def main():
             save(cpu_list, thread_list, a)
         elif o in ("-S", "--sockets"):
             (op, a) = pick_op(a)
-            sockets = [socket for socket in a.split(",")]
+            sockets = list(a.split(','))
 
             if not cpu_list:
                 cpu_list = []
