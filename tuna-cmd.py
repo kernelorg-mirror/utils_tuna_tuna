@@ -468,9 +468,9 @@ def apply_config(filename):
     else:
         if not os.path.exists(config.config['root']+filename):
             print(filename + _(" not found!"))
-            exit(-1)
+            sys.exit(1)
     if config.loadTuna(filename):
-        exit(1)
+        sys.exit(1)
     ctrl = 0
     values = {}
     values['toapply'] = {}
