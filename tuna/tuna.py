@@ -67,8 +67,7 @@ def iskthread(pid):
     f.close()
     if line:
         return False
-    # Zombies also doesn't have smaps entries, so check the
-    # state:
+    # Zombies also don't have smaps entries, so check the state:
     try:
         p = procfs.pidstat(pid)
     except:
@@ -318,7 +317,7 @@ def affinity_remove_cpus(affinity, cpus, nr_cpus):
     return affinity
 
 
-# Shound be moved to python_linux_procfs.interrupts, shared with interrupts.parse_affinity, etc.
+# Should be moved to python_linux_procfs.interrupts, shared with interrupts.parse_affinity, etc.
 def parse_irq_affinity_filename(filename, nr_cpus):
     try:
         f = open("/proc/irq/%s" % filename)
