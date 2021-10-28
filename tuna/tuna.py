@@ -360,6 +360,10 @@ def isolate_cpus(cpus, nr_cpus):
                 if err.args[0] == errno.EINVAL:
                     print("Function:", fname, ",", err.strerror, file=sys.stderr)
                     sys.exit(2)
+                if err.args[0] == errno.EBUSY:
+                    comm = ps[pid].stat["comm"]
+                    print(f'Warning: Unable to isolate pid {pid} [{comm}]')
+                    continue
                 raise err
 
         if "threads" not in ps[pid]:
