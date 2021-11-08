@@ -14,6 +14,7 @@ import procfs
 from procfs import utilist
 import help
 import tuna_sched
+import cpuset
 
 try:
     fntable
@@ -332,7 +333,39 @@ def parse_irq_affinity_filename(filename, nr_cpus):
     return utilist.bitmasklist(line, nr_cpus)
 
 
+def _isolate_cpus(cpus, nr_cpus):
+
+    base_cpuset = cpuset.CpusetsInit()
+
+    if not base_cpuset.supported:
+        print('Warning: cpusets are not supported')
+        return
+
+    # cpus not in the isolated list
+    cpus0 = set(range(nr_cpus)) - set(cpus)
+    cpus0 = list_to_cpustring(cpus0)
+
+    # cpuset of cpus not in the isolated list
+    tuna0 = cpuset.Cpuset('tuna0')
+    tuna0.assign_cpus(cpus0)
+    tuna0.write_memnode('0')
+
+    # cpuset to be isolated
+    tuna1 = cpuset.Cpuset('tuna1')
+    cpus1 = list_to_cpustring(cpus)
+    tuna1.assign_cpus(cpus1)
+    tuna1.write_memnode('0')
+    tuna1.set_cpu_exclusive()
+
+    # Migrate all migratable tasks from the base_cpuset
+    # to the cpusset with the cpus not in the isolated list
+    tm = cpuset.TaskMigrate(base_cpuset, tuna0)
+    tm.migrate()
+
 def isolate_cpus(cpus, nr_cpus):
+    _isolate_cpus(cpus, nr_cpus)
+    return
+
     fname = sys._getframe().f_code.co_name # Function name
     ps = procfs.pidstats()
     ps.reload_threads()
