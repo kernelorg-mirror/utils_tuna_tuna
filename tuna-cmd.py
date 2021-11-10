@@ -63,9 +63,9 @@ def usage():
                  _('Explicitly disable usage of perf in GUI for process view')))
     print(fmt % ('-f, --filter',
                  _('Display filter the selected entities')))
-    print(fmt % ('-i, --isolate',               _('Move all threads away from %(cpulist)s') %
+    print(fmt % ('-i, --isolate',               _('Move all allowed threads and IRQs away from %(cpulist)s') %
                  {"cpulist": _('CPU-LIST')}))
-    print(fmt % ('-I, --include',               _('Allow all threads to run on %(cpulist)s') %
+    print(fmt % ('-I, --include',               _('Allow all allowed threads and IRQs to run on %(cpulist)s') %
                  {"cpulist": _('CPU-LIST')}))
     print(fmt % ('-K, --no_kthreads',
                  _('Operations will not affect kernel threads')))
