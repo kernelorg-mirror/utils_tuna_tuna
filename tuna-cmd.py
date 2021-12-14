@@ -199,7 +199,9 @@ def format_affinity(affinity):
     if len(affinity) <= 4:
         return ",".join(str(a) for a in affinity)
 
-    return ",".join(str(hex(a)) for a in procfs.hexbitmask(affinity, get_nr_cpus()))
+    # We need the number of cpus on a system, including disabled ones
+    ncpus = os.sysconf('SC_NPROCESSORS_CONF')
+    return ",".join(str(hex(a)) for a in procfs.hexbitmask(affinity, ncpus))
 
 
 def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
