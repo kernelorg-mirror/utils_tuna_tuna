@@ -506,17 +506,22 @@ def get_policy_and_rtprio(parm):
     parms = parm.split(":")
     rtprio = 0
     policy = None
-    if parms[0].upper() in ["OTHER", "BATCH", "IDLE", "FIFO", "RR"]:
-        policy = tuna_sched.sched_fromstr("SCHED_%s" % parms[0].upper())
+
+    try:
+        cp = tuna_sched.Policy(parms[0])
+    except:
+        if parms[0].isdigit():
+            rtprio = int(parms[0])
+        else:
+            raise ValueError
+    else:
+        policy = cp.get_policy()
         if len(parms) > 1:
             rtprio = int(parms[1])
-        elif parms[0].upper() in ["FIFO", "RR"]:
+        elif cp.is_rt():
             rtprio = 1
-    elif parms[0].isdigit():
-        rtprio = int(parms[0])
-    else:
-        raise ValueError
-    return (policy, rtprio)
+    finally:
+        return(policy, rtprio)
 
 def thread_filtered(tid, cpus_filtered, show_kthreads, show_uthreads):
     if cpus_filtered:
