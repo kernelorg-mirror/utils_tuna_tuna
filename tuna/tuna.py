@@ -12,8 +12,8 @@ import platform
 import ethtool
 import procfs
 from procfs import utilist
-import help
-import tuna_sched
+from tuna import help
+from tuna import tuna_sched
 
 try:
     fntable
