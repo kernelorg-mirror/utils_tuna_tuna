@@ -601,7 +601,11 @@ def main():
             tuna.include_cpus(cpu_list, get_nr_cpus())
         elif o in ("-p", "--priority"):
             # Save policy and rtprio for future Actions (e.g. --run).
-            (policy, rtprio) = tuna.get_policy_and_rtprio(a)
+            try:
+                (policy, rtprio) = tuna.get_policy_and_rtprio(a)
+            except ValueError:
+                print("tuna: " + _("\"%s\" is an unsupported priority value!") % a)
+                sys.exit(2)
             if not thread_list:
                 # For backward compatibility
                 p_waiting_action = True
