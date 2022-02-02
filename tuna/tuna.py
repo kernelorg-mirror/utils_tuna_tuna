@@ -520,8 +520,8 @@ def get_policy_and_rtprio(parm):
             rtprio = int(parms[1])
         elif cp.is_rt():
             rtprio = 1
-    finally:
-        return(policy, rtprio)
+
+    return (policy, rtprio)
 
 def thread_filtered(tid, cpus_filtered, show_kthreads, show_uthreads):
     if cpus_filtered:
