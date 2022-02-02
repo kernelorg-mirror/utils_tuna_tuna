@@ -561,7 +561,7 @@ def threads_set_priority(tids, parm, affect_children=False):
     try:
         (policy, rtprio) = get_policy_and_rtprio(parm)
     except ValueError:
-        print("tuna: " + _("\"%s\" is unsupported priority value!") % parms[0])
+        print("tuna: " + _("\"%s\" is an unsupported priority value!") % parm[0])
         return
 
     for tid in tids:
