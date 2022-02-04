@@ -105,12 +105,12 @@ def usage():
 
 
 def get_nr_cpus():
+    """ Get all cpus including disabled cpus """
     global nr_cpus
     if nr_cpus:
         return nr_cpus
-    nr_cpus = procfs.cpuinfo().nr_cpus
+    nr_cpus = os.sysconf('SC_NPROCESSORS_CONF')
     return nr_cpus
-
 
 nics = None
 
@@ -196,9 +196,7 @@ def format_affinity(affinity):
     if len(affinity) <= 4:
         return ",".join(str(a) for a in affinity)
 
-    # We need the number of cpus on a system, including disabled ones
-    ncpus = os.sysconf('SC_NPROCESSORS_CONF')
-    return ",".join(str(hex(a)) for a in procfs.hexbitmask(affinity, ncpus))
+    return ",".join(str(hex(a)) for a in procfs.hexbitmask(affinity, get_nr_cpus()))
 
 def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
                    sock_inode_re, cgroups):
