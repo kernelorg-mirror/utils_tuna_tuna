@@ -39,7 +39,7 @@ pyclean:
 
 .PHONY: tags
 tags:
-	ctags -R --extra=+fq --python-kinds=+cfmvi
+	ctags -R --extras=+fq --python-kinds=+cfmvi
 
 .PHONY: cleantags
 cleantags:
