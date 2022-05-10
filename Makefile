@@ -45,4 +45,8 @@ tags:
 cleantags:
 	rm -f tags
 
+.PHONY: cleanlogs
+cleanlogs:
+	rm -rf tuna-20*
+
 clean: pyclean rpmclean
