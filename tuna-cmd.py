@@ -85,7 +85,7 @@ except:
 nr_cpus = None
 ps = None
 irqs = None
-version = "0.17"
+version = "0.18"
 
 
 def usage():
