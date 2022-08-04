@@ -618,7 +618,7 @@ def get_kthread_sched_tunings(proc=None):
 
     return kthreads
 
-def run_command(cmd, policy, rtprio, cpu_list):
+def run_command(cmd, policy, rtprio, cpu_list, background):
     newpid = os.fork()
     if newpid == 0:
         cmd_list = shlex.split(cmd)
@@ -642,7 +642,8 @@ def run_command(cmd, policy, rtprio, cpu_list):
             print("tuna: %s" % err)
             sys.exit(2)
     else:
-        os.waitpid(newpid, 0)
+        if not background:
+            os.waitpid(newpid, 0)
 
 def generate_rtgroups(filename, kthreads, nr_cpus):
     f = open(filename, "w")
