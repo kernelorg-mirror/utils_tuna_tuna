@@ -102,7 +102,7 @@ def gen_parser():
             "filename": dict(metavar='FILENAME', type=str, help="Save kthreads sched tunables to this file"),
             "profilename": dict(type=str, help="Apply changes described in this file"),
             "run_command": dict(metavar='COMMAND', type=str, help="fork a new process and run the \"COMMAND\""),
-            "priority": dict(type=str, help="policy/priority help"),
+            "priority": dict(type=tuna.get_policy_and_rtprio, help="policy/priority help"),
           }
 
     MODS = {

@@ -558,11 +558,8 @@ def thread_set_priority(tid, policy, rtprio):
     os.sched_setscheduler(tid, policy, param)
 
 def threads_set_priority(tids, parm, affect_children=False):
-    try:
-        (policy, rtprio) = get_policy_and_rtprio(parm)
-    except ValueError:
-        print("tuna: " + _("\"%s\" is an unsupported priority value!") % parm[0])
-        return
+
+    (policy, rtprio) = parm
 
     for tid in tids:
         try:
