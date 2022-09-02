@@ -351,17 +351,12 @@ def ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info, sock_inodes,
         try:
             if not irqs:
                 irqs = procfs.interrupts()
-            if cmd[:4] == "IRQ-":
-                users = irqs[tuna.irq_thread_number(cmd)]["users"]
-                for u in users:
-                    if u in get_nics():
-                        users[users.index(u)] = "%s(%s)" % (
-                            u, ethtool.get_module(u))
-                users = ",".join(users)
-            else:
-                u = cmd[cmd.find('-') + 1:]
+            users = irqs[tuna.irq_thread_number(cmd)]["users"]
+            for u in users:
                 if u in get_nics():
-                    users = ethtool.get_module(u)
+                    users[users.index(u)] = "%s(%s)" % (
+                        u, ethtool.get_module(u))
+            users = ",".join(users)
         except:
             users = "Not found in /proc/interrupts!"
 
