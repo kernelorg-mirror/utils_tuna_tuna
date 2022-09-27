@@ -25,7 +25,7 @@ import fnmatch
 import gettext
 import locale
 from functools import reduce
-import ethtool
+import tuna.new_eth as ethtool
 import tuna.tuna_sched as tuna_sched
 import procfs
 from tuna import tuna, sysfs
