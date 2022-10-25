@@ -533,7 +533,6 @@ def threadstring_to_list(threadstr):
     global ps
     thread_list = []
     thread_strings = list(set(threadstr.split(',')))
-    print(thread_strings)
     for s in thread_strings:
         if s.isdigit():
             thread_list.append(int(s))
