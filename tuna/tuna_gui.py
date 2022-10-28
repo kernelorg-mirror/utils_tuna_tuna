@@ -33,7 +33,7 @@ class main_gui:
         if self.check_root():
             sys.exit(1)
         for dir in tuna_glade_dirs:
-            tuna_glade = "%s/tuna_gui.glade" % dir
+            tuna_glade = f"{dir}/tuna_gui.glade"
             if os.access(tuna_glade, os.F_OK):
                 break
         self.wtree = Gtk.Builder()
