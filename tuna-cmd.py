@@ -31,6 +31,7 @@ import procfs
 from tuna import tuna, sysfs
 import logging
 import time
+import shutil
 
 def get_loglevel(level):
     if level.isdigit() and int(level) in range(0,5):
@@ -440,9 +441,10 @@ def ps_show(ps, affect_children, thread_list, cpu_list,
 
 
     # Width of terminal in columns
-    columns = None
+    columns = 80
     if cgroups:
-        _, columns = os.popen('stty size', 'r').read().split()
+        if os.isatty(sys.stdout.fileno()):
+            columns = shutil.get_terminal_size().columns
 
     for pid in ps_list:
         ps_show_thread(pid, affect_children, ps, has_ctxt_switch_info,
