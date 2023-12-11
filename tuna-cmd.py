@@ -821,6 +821,12 @@ def main():
         sys.exit(2)
 
     if run_gui:
+        # Don't try to start the gui if no display is available
+        display = os.getenv("DISPLAY")
+        if not display:
+            usage()
+            return
+
         try:
             from tuna import tuna_gui
         except ImportError:
