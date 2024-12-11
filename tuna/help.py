@@ -4,7 +4,7 @@ _ = gettext.gettext
 
 # gettext_noop
 def N_(s):
-        return s
+    return s
 
 KTHREAD_HELP = {
 'kthreadd':N_('Used to create kernel threads via kthread_create(). It is the parent of all the other kernel threads.'),
