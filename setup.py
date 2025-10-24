@@ -18,9 +18,14 @@ PYTHONLIB = relpath(sysconfig.get_path('platlib', SCHEME), '/usr')
 setup(name="tuna",
       version = "0.19",
       description = "Application tuning GUI",
-      author = "Arnaldo Carvalho de Melo",
-      author_email = "acme@redhat.com",
-      url = "http://userweb.kernel.org/tuna",
+      author = "Arnaldo Carvalho de Melo, John Kacur",
+      author_email = "acme@redhat.com, jkacur@redhat.com",
+      maintainer = "John Kacur",
+      maintainer_email = "jkacur@redhat.com",
+      url = "https://www.kernel.org/pub/software/utils/tuna",
+      project_urls = {
+          "Source": "git.kernel.org/pub/scm/utils/tuna/tuna.git/",
+      },
       license = "GPLv2",
       long_description =
 """\
