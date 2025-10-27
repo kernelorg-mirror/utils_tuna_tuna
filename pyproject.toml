@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuna"
-version = "0.19"
+version = "0.20"
 description = "Application tuning GUI"
 license = {text = "GPL-2.0-only"}
 authors = [
