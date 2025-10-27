@@ -27,11 +27,5 @@ setup(name="tuna",
           "Source": "git.kernel.org/pub/scm/utils/tuna/tuna.git/",
       },
       license = "GPLv2",
-      long_description =
-"""\
-Provides interface for changing scheduler and IRQ tunables, at whole CPU and at per
-thread/IRQ level. Allows isolating CPUs for use by a specific application and moving
-threads and interrupts to a CPU by just dragging and dropping them.
-""",
       packages = ["tuna", "tuna/gui"],
 )

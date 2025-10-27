@@ -32,7 +32,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://www.kernel.org/pub/software/utils/tuna"
-Source = "git.kernel.org/pub/scm/utils/tuna/tuna.git/"
+Source = "https://git.kernel.org/pub/scm/utils/tuna/tuna.git/"
 
 [project.scripts]
 tuna = "tuna.tuna:main"
