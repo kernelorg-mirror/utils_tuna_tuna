@@ -20,3 +20,12 @@ cleanlogs:
 
 .PHONY: clean
 clean: pyclean
+
+.PHONY: tests unit-tests
+tests: unit-tests
+
+unit-tests:
+	@./tests/run_tests.sh
+
+test-eperm:
+	@python3 -m unittest tests.test_eperm_handling -v
