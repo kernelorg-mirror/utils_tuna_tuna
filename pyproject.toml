@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "tuna"
 version = "0.20"
 description = "Application tuning GUI"
-license = {text = "GPL-2.0-only"}
+license = "GPL-2.0-only"
 authors = [
     {name = "Arnaldo Carvalho de Melo", email = "acme@redhat.com"},
     {name = "John Kacur", email = "jkacur@redhat.com"}
@@ -21,7 +21,6 @@ dependencies = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: System Administrators",
-    "License :: OSI Approved :: GNU General Public License v2 (GPLv2)",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
