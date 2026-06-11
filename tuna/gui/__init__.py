@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 """
-Copyright (c) 2009  Red Hat Inc.
+Copyright (c) 2009 Arnaldo Carvalho de Melo <acme@redhat.com>
+Copyright (c) 2015-2026 John Kacur <jkacur@redhat.com>
 
 Application Tuning GUI
 """

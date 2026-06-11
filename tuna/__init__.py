@@ -1,5 +1,6 @@
 """
-Copyright (c) 2008, 2009 Red Hat Inc.
+Copyright (c) 2008-2009 Arnaldo Carvalho de Melo <acme@redhat.com>
+Copyright (c) 2015-2026 John Kacur <jkacur@redhat.com>
 
 Application Tuning GUI
 """

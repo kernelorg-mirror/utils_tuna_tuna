@@ -2,8 +2,8 @@
 # -*- python -*-
 # -*- coding: utf-8 -*-
 #   tuna - Application Tuning GUI
-#   Copyright (C) 2008, 2009, 2010, 2011 Red Hat Inc.
-#   Arnaldo Carvalho de Melo <acme@redhat.com>
+#   Copyright (C) 2008-2011 Arnaldo Carvalho de Melo <acme@redhat.com>
+#   Copyright (C) 2015-2026 John Kacur <jkacur@redhat.com>
 #
 # SPDX-License-Identifier: GPL-2.0-only
 
