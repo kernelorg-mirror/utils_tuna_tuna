@@ -746,11 +746,31 @@ def main():
         list_config()
 
     elif args.command in ['show_threads']:
-        do_ps(args.thread_list, args.cpu_list, args.irq_list, args.uthreads,
-                args.kthreads, args.affect_children, args.show_sockets if "show_sockets" in args else None, args.cgroups, args.compact, match_requested)
+        # Skip display if pattern matched nothing (warning already shown)
+        has_content = False
+        if match_requested:
+            if 'thread_list' in vars(args) and isinstance(args.thread_list, list) and args.thread_list:
+                has_content = True
+            if 'irq_list' in vars(args) and isinstance(args.irq_list, list) and args.irq_list:
+                has_content = True
+        else:
+            has_content = True  # No filtering, will show content
+
+        if has_content:
+            do_ps(args.thread_list, args.cpu_list, args.irq_list, args.uthreads,
+                    args.kthreads, args.affect_children, args.show_sockets if "show_sockets" in args else None, args.cgroups, args.compact, match_requested)
 
     elif args.command in ['show_irqs']:
-        show_irqs(args.irq_list, args.cpu_list, match_requested)
+        # Skip display if pattern matched nothing (warning already shown)
+        has_content = False
+        if match_requested:
+            if 'irq_list' in vars(args) and isinstance(args.irq_list, list) and args.irq_list:
+                has_content = True
+        else:
+            has_content = True  # No filtering, will show content
+
+        if has_content:
+            show_irqs(args.irq_list, args.cpu_list, match_requested)
 
     elif args.command in ['move', 'm', 'spread', 'x']:
         spread = args.command in ['spread', 'x']
