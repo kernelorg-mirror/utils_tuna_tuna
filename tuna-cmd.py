@@ -712,6 +712,15 @@ def main():
     if 'nohz_full' in vars(args) and args.nohz_full:
         args.cpu_list = nohz_full_to_cpu()
 
+    # Warn if user-specified patterns matched nothing
+    if match_requested:
+        if args.command in ['show_threads', 'move', 'm', 'spread', 'x', 'priority', 'p', 'what_is', 'W']:
+            if 'thread_list' in vars(args) and isinstance(args.thread_list, list) and not args.thread_list:
+                print("tuna: warning: thread pattern matched 0 threads", file=sys.stderr)
+        if args.command in ['show_irqs', 'move', 'm', 'spread', 'x']:
+            if 'irq_list' in vars(args) and isinstance(args.irq_list, list) and not args.irq_list:
+                print("tuna: warning: IRQ pattern matched 0 IRQs", file=sys.stderr)
+
     # if args.command in ['apply', 'a']:
     #     apply_config(args.profilename)
 
