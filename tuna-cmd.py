@@ -86,7 +86,7 @@ def gen_parser():
 
     POS = {
             "cpu_list": dict(metavar='CPU-LIST', type=tuna.cpustring_to_list, help="CPU-LIST affected by commands"),
-            "thread_list": dict(metavar='THREAD-LIST', type=str, help="THREAD-LIST affected by commands"),
+            "thread_list": dict(metavar='THREAD-LIST', nargs='+', help="THREAD-LIST affected by commands"),
             "filename": dict(metavar='FILENAME', type=str, help="Save kthreads sched tunables to this file"),
             "profilename": dict(type=str, help="Apply changes described in this file"),
             "run_command": dict(metavar='COMMAND', type=str, help="fork a new process and run the \"COMMAND\""),
@@ -255,7 +255,7 @@ def thread_help(tid, ps):
     pinfo = ps[tid]
     cmdline = procfs.process_cmdline(pinfo)
     help, title = tuna.kthread_help_plain_text(tid, cmdline)
-    print(title, "\n\n")
+    print(title, "\n")
     if help.isspace():
         help = "No help description available."
     print(help)
@@ -545,7 +545,9 @@ def threadstring_to_list(threadstr, ps=None):
     thread_list = []
     if not threadstr:
         return thread_list, match_requested
-    thread_strings = list(set(threadstr.split(',')))
+    # Split by both comma and whitespace to handle "811,950" and "811, 950" and "811 950"
+    import re
+    thread_strings = list(set(s.strip() for s in re.split(r'[,\s]+', threadstr) if s.strip()))
     for s in thread_strings:
         if s.isdigit():
             thread_list.append(int(s))
@@ -563,7 +565,9 @@ def irqstring_to_list(irqstr):
     irq_list = []
     if not irqstr:
         return irq_list, match_requested
-    irq_strings = list(set(irqstr.split(',')))
+    # Split by both comma and whitespace
+    import re
+    irq_strings = list(set(s.strip() for s in re.split(r'[,\s]+', irqstr) if s.strip()))
     for s in irq_strings:
         if s.isdigit():
             irq_list.append(int(s))
@@ -575,7 +579,9 @@ def irqstring_to_list(irqstr):
 
 def socketstring_to_list(socketstr):
     cpu_list = []
-    socket_strings = list(set(socketstr.split(',')))
+    # Split by both comma and whitespace
+    import re
+    socket_strings = list(set(s.strip() for s in re.split(r'[,\s]+', socketstr) if s.strip()))
     cpu_info = sysfs.cpus()
 
     for s in socket_strings:
@@ -673,8 +679,12 @@ def main():
 
     # Convert thread_list from string to list
     if 'thread_list' in vars(args) and args.thread_list:
-        if isinstance(args.thread_list, str):
-            args.thread_list, match_requested = threadstring_to_list(args.thread_list, ps)
+        # Join multiple arguments into a single string (handles "811, 950" without quotes)
+        if isinstance(args.thread_list, list):
+            thread_str = ' '.join(args.thread_list)
+        else:
+            thread_str = args.thread_list
+        args.thread_list, match_requested = threadstring_to_list(thread_str, ps)
 
     # Convert irq_list from string to list
     if 'irq_list' in vars(args) and args.irq_list:
@@ -792,8 +802,11 @@ def main():
     elif args.command in ['W', 'what_is']:
         if not ps:
             ps = procfs.pidstats()
-        for tid in args.thread_list:
+        for i, tid in enumerate(args.thread_list):
             thread_help(tid, ps)
+            # Add blank line between threads (but not after the last one)
+            if i < len(args.thread_list) - 1:
+                print()
 
     elif args.command in ['g', 'gui']:
         # Don't try to start the gui if no display is available

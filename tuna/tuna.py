@@ -22,9 +22,26 @@ except NameError:
     fntable = []
 
 def kthread_help(key):
+    # Special case: kworker threads (can have multiple slashes in workqueue name)
+    if key.startswith('kworker/'):
+        return help.KTHREAD_HELP.get('kworker/', " ")
+
+    # Handle per-CPU threads with / suffix (e.g., ksoftirqd/0 -> ksoftirqd/)
     if '/' in key:
         key = key[:key.rfind('/')+1]
-    return help.KTHREAD_HELP.get(key, " ")
+        return help.KTHREAD_HELP.get(key, " ")
+
+    # Try exact match first
+    result = help.KTHREAD_HELP.get(key)
+    if result and result != " ":
+        return result
+
+    # Strip trailing digits for NUMA threads (e.g., kswapd0 -> kswapd, kcompactd1 -> kcompactd)
+    base_key = re.sub(r'\d+$', '', key)
+    if base_key != key:  # Had digits to strip
+        return help.KTHREAD_HELP.get(base_key, " ")
+
+    return " "
 
 def proc_sys_help(key):
     if not fntable:
@@ -50,7 +67,7 @@ def kthread_help_plain_text(pid, cmdline):
         help = kthread_help(cmdline)
     else:
         title = _("User Thread %(pid)d (%(cmdline)s):") % params
-        help = title
+        help = " "  # No help available for user threads
 
     return help, title
 
