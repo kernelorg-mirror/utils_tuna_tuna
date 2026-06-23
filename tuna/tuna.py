@@ -128,59 +128,95 @@ def set_irq_affinity_filename(filename, bitmasklist):
 def set_irq_affinity(irq, bitmasklist):
     return set_irq_affinity_filename("%d/smp_affinity" % irq, bitmasklist)
 
+def expand_cpulist(cpulist):
+    """
+    Expand a range string into an array of cpu numbers
+
+    Standardized implementation shared with rteval for consistent behavior.
+    Handles empty strings, single values, and ranges correctly.
+
+    Args:
+        cpulist: String representation (e.g., "0-3,5-7")
+
+    Returns:
+        List of CPU numbers (integers), deduplicated
+    """
+    result = []
+
+    if not cpulist:
+        return result
+
+    for part in cpulist.split(','):
+        if '-' in part:
+            a, b = part.split('-')
+            a, b = int(a), int(b)
+            result.extend(list(range(a, b + 1)))
+        else:
+            a = int(part)
+            result.append(a)
+    return [int(i) for i in list(set(result))]
+
 def cpustring_to_list(cpustr):
     """Convert a string of numbers to an integer list.
+
+    DEPRECATED: Use expand_cpulist() instead.
+    Kept for backward compatibility with existing code.
 
     Given a string of comma-separated numbers and number ranges,
     return a simple sorted list of the integers it represents.
 
-    This function will throw exceptions for badly-formatted strings.
-
     Returns a list of integers."""
 
-    fields = cpustr.strip().split(",")
-    cpu_list = []
-    for field in fields:
-        ends = [int(a, 0) for a in field.split("-")]
-        if len(ends) > 2:
-            raise SyntaxError("Syntax error")
-        if len(ends) == 2:
-            cpu_list += list(range(ends[0], ends[1] + 1))
+    return expand_cpulist(cpustr)
+
+def collapse_cpulist(cpulist):
+    """
+    Collapse a list of cpu numbers into a string range of cpus (e.g. 0-5, 7, 9)
+
+    Standardized implementation shared with rteval for consistent behavior.
+    Handles duplicates and unsorted lists correctly.
+
+    Args:
+        cpulist: List of CPU numbers (integers)
+
+    Returns:
+        String representation with ranges collapsed (e.g., "0-3,5-7")
+    """
+    if not cpulist:
+        return ""
+
+    # Ensure we're working with integers, remove duplicates, and sort them
+    sorted_cpus = sorted(set([int(cpu) for cpu in cpulist]))
+
+    cur_range = [None, None]
+    result = []
+    for cpu in sorted_cpus + [None]:
+        if cur_range[0] is None:
+            cur_range[0] = cur_range[1] = cpu
+            continue
+        if cpu is not None and cpu == cur_range[1] + 1:
+            # Extend currently processed range
+            cur_range[1] += 1
         else:
-            cpu_list += [ends[0]]
-    return list(set(cpu_list))
+            # Range processing finished, add range to string
+            result.append(f"{cur_range[0]}-{cur_range[1]}"
+                          if cur_range[0] != cur_range[1]
+                          else str(cur_range[0]))
+            # Reset
+            cur_range[0] = cur_range[1] = cpu
+    return ",".join(result)
 
 def list_to_cpustring(l):
     """Convert a list of integers into a range string.
 
-    Consecutive values will be collapsed into ranges.
+    DEPRECATED: Use collapse_cpulist() instead.
+    Kept for backward compatibility with existing code.
 
-    This should not throw any exceptions as long as the list is all
-    positive integers.
+    Consecutive values will be collapsed into ranges.
 
     Returns a string."""
 
-    l = list(set(l))
-    strings = []
-    prev = -2
-    while l:
-        i = l.pop(0)
-        if i - 1 == prev:
-            while l:
-                j = l.pop(0)
-                if j - 1 != i:
-                    l.insert(0, j)
-                    break
-                i = j
-            t = strings.pop()
-            if int(t) + 1 == i:
-                strings.append("%s,%u" % (t, i))
-            else:
-                strings.append("%s-%u" % (t, i))
-        else:
-            strings.append("%u" % i)
-        prev = i
-    return ",".join(strings)
+    return collapse_cpulist(l)
 
 # FIXME: move to python-linux-procfs
 def is_hardirq_handler(self, pid):
