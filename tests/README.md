@@ -1,6 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+# Copyright (C) 2026 John Kacur
+
 # Tuna Test Suite
 
 This directory contains the test suite for tuna, using Python's `unittest` framework.
+
+## Quick Start
+
+```bash
+# Run all non-root tests only (23 tests, some cpuset tests skipped)
+make tests
+
+# Run ALL tests (all 57 tests, requires sudo for root-required tests)
+make test-all
+
+# Run specific test module
+make test-converters       # Non-root
+make test-cpuset          # Root-required
+make test-cpuset-cli      # Root-required
+
+# Or use Python unittest directly
+python3 -m unittest tests.test_converters -v
+sudo python3 -m unittest tests.test_cpuset -v
+```
 
 ## Running Tests
 
@@ -9,16 +32,22 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 Run all unit tests using any of these methods:
 
 ```bash
-# Using make (recommended)
+# Using make (non-root tests only, 23 tests)
 make tests
 # or
 make unit-tests
 
-# Using the test runner directly
+# Using make (ALL tests including root-required tests, 57 tests)
+make test-all
+
+# Using the test runner directly (non-root tests only)
 ./tests/run_tests.sh
 
-# Using Python unittest directly
+# Using Python unittest directly (non-root tests only)
 python3 -m unittest discover -s tests -p "test_*.py" -v
+
+# Using Python unittest directly (ALL tests including root-required)
+sudo python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ### Specific Test File
@@ -26,11 +55,19 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 Run a specific test file:
 
 ```bash
-# Using make
+# Using make (non-root tests)
 make test-eperm
+make test-converters
 
-# Using Python unittest
+# Using make (root-required tests)
+make test-cpuset
+make test-cpuset-cli
+
+# Or using Python unittest directly
 python3 -m unittest tests.test_eperm_handling -v
+python3 -m unittest tests.test_converters -v
+sudo python3 -m unittest tests.test_cpuset -v
+sudo python3 -m unittest tests.test_cpuset_cli -v
 ```
 
 ### Specific Test Class
@@ -38,8 +75,13 @@ python3 -m unittest tests.test_eperm_handling -v
 Run a specific test class:
 
 ```bash
+# Non-root tests
 python3 -m unittest tests.test_converters.TestThreadstringToList -v
 python3 -m unittest tests.test_converters.TestIrqstringToList -v
+
+# Root-required tests
+sudo python3 -m unittest tests.test_cpuset.TestCpusetCreation -v
+sudo python3 -m unittest tests.test_cpuset_cli.TestCpusetCreateCLI -v
 ```
 
 ### Specific Test Method
@@ -47,8 +89,13 @@ python3 -m unittest tests.test_converters.TestIrqstringToList -v
 Run a single test method:
 
 ```bash
+# Non-root tests
 python3 -m unittest tests.test_eperm_handling.TestEPERMHandling.test_set_affinity_eperm -v
 python3 -m unittest tests.test_converters.TestThreadstringToList.test_pattern_with_mock_ps -v
+
+# Root-required tests
+sudo python3 -m unittest tests.test_cpuset.TestCpusetCreation.test_create_cpuset -v
+sudo python3 -m unittest tests.test_cpuset_cli.TestCpusetCreateCLI.test_create_with_auto_naming -v
 ```
 
 ## Test Organization
@@ -60,26 +107,56 @@ Tests are organized using Python's `unittest` framework. Each test file contains
 
 ### Current Tests
 
+#### Non-Root Tests (23 tests)
+
 - **test_eperm_handling.py** (6 tests) - Tests for EPERM error handling
   - Verifies that Permission Denied errors are handled gracefully
   - Tests reading and setting affinity, scheduler, and priority on PID 1
   - Ensures tuna handles permission errors without crashing
+  - Run: `python3 -m unittest tests.test_eperm_handling -v`
 
 - **test_converters.py** (12 tests) - Tests for argument converter functions
   - Tests `threadstring_to_list()`: Converting thread specifications to PID lists
   - Tests `irqstring_to_list()`: Converting IRQ specifications to IRQ number lists
   - Tests `socketstring_to_list()`: Socket string conversion
   - Uses MockPidStats to test without requiring real process access
+  - Run: `python3 -m unittest tests.test_converters -v`
 
-### Why Tests Don't Require Root
+- **test_cpuset.py::TestCpusetsInit** (5 tests) - CpusetsInit and cgroup v2 detection
+  - Tests initialization and cgroup v2 support detection
+  - Verifies cpuset path configuration
+  - Tests NUMA node detection
+  - These tests can run without root as they only check system capabilities
+  - Run: `python3 -m unittest tests.test_cpuset.TestCpusetsInit -v`
 
-The tuna program requires root privileges for operations like:
-- Setting CPU affinity on other processes
-- Changing scheduler policies and priorities
-- Moving IRQs to different CPUs
-- Isolating CPUs (system-wide CPU management)
+#### Root-Required Tests (34 tests)
 
-However, the tests are designed to run without root privileges:
+- **test_cpuset.py** (22 tests) - Core cpuset module tests
+  - TestCpusetCreation: Creating and destroying cpusets
+  - TestCpusetConfiguration: CPU/memory assignment
+  - TestContextManager: auto_destroy behavior with context managers
+  - TestTaskMigration: Process migration between cpusets
+  - TestDiscoveryFunctions: list_cpusets() with patterns and recursion
+  - TestCleanupFunctions: destroy_cpuset() and cleanup_cpusets()
+  - Note: TestCpusetsInit (5 tests) runs without root, see non-root section
+  - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 27 tests with root)
+
+- **test_cpuset_cli.py** (12 tests) - CLI command tests
+  - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
+  - TestCpusetCreateCLI: Create command with auto/custom names and --isolated
+  - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
+  - TestCpusetDestroyCLI: Destroy command with patterns and safety options
+  - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
+
+**Total: 57 tests** (23 non-root + 34 root-required)
+
+### Test Requirements: Root vs Non-Root
+
+The test suite is split between tests that require root and those that don't:
+
+#### Non-Root Tests (23 tests)
+
+These tests run without root privileges:
 
 1. **EPERM tests** verify that permission errors are handled gracefully when running as non-root
    - They intentionally trigger permission errors by trying to modify PID 1
@@ -90,11 +167,39 @@ However, the tests are designed to run without root privileges:
    - MockPidStats provides test data without accessing /proc
    - No actual process manipulation occurs
 
+3. **CpusetsInit tests** verify system capability detection
+   - Test cgroup v2 detection logic
+   - Check NUMA node configuration
+   - Read-only operations that don't require root
+
 **Benefits:**
-- Developers can run tests without `sudo`
+- Developers can run basic tests without `sudo`
 - Tests run in CI/CD environments without elevated privileges
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
+
+#### Root-Required Tests (34 tests)
+
+These tests require root to create/manipulate cgroups:
+
+1. **Cpuset module tests** (22 tests) create actual cgroups in /sys/fs/cgroup
+   - Test real cgroup v2 operations
+   - Verify CPU assignment, memory node configuration
+   - Test task migration between cpusets
+   - All tests clean up created cpusets in tearDown()
+
+2. **Cpuset CLI tests** (12 tests) test command-line interface functions
+   - Test cpuset create/list/destroy commands
+   - Verify auto-naming logic (tuna0, tuna1, etc.)
+   - Test pattern matching and safety features
+   - All tests clean up created cpusets afterwards
+
+**Why root is required:**
+- Creating cgroups requires write access to /sys/fs/cgroup
+- Migrating processes between cgroups requires CAP_SYS_ADMIN
+- Testing with actual cgroups ensures real-world behavior
+
+**Run without root:** Tests will be skipped with message "Requires root permissions"
 
 ## Writing New Tests
 
@@ -166,17 +271,24 @@ self.assertRaises(Exception, fn) # fn() raises Exception
 
 ## Requirements
 
+### All Tests
 - Python 3.6 or later
 - python3-procfs package (for importing procfs module used by converters)
 - No other external packages required (uses Python standard library and mocks)
 
+### Root-Required Tests (cpuset tests only)
+- Root permissions (sudo)
+- cgroup v2 support (kernel 4.5+, recommended 5.0+)
+- cgroup v2 mounted at /sys/fs/cgroup with cpuset controller enabled
+
 ## Expected Output
 
-A successful test run with all 18 tests should look like:
+### Non-Root Tests Only (23 tests)
 
-```
-Running tuna unit tests...
+Running without sudo will run only the non-root tests:
 
+```bash
+$ python3 -m unittest discover -s tests -p "test_*.py" -v
 test_get_affinity_eperm (test_eperm_handling.TestEPERMHandling) ... ok
 test_get_priority_eperm (test_eperm_handling.TestEPERMHandling) ... ok
 test_get_scheduler_eperm (test_eperm_handling.TestEPERMHandling) ... ok
@@ -195,30 +307,77 @@ test_mixed_numeric_and_pattern (test_converters.TestThreadstringToList) ... ok
 test_multiple_numeric_pids (test_converters.TestThreadstringToList) ... ok
 test_pattern_with_mock_ps (test_converters.TestThreadstringToList) ... ok
 test_single_numeric_pid (test_converters.TestThreadstringToList) ... ok
+... (most cpuset tests skipped: "Requires root permissions")
 
 ----------------------------------------------------------------------
-Ran 18 tests in 0.XXXs
+Ran 23 tests in 0.XXXs
+
+OK (skipped=34)
+```
+
+### All Tests Including Root-Required (57 tests)
+
+Running with sudo will run all 57 tests:
+
+```bash
+$ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
+... (18 non-root tests as above)
+test_initialization (test_cpuset.TestCpusetsInit) ... ok
+test_cpuset_path (test_cpuset.TestCpusetsInit) ... ok
+... (27 cpuset module tests)
+test_first_name_is_tuna0 (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
+test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
+... (12 cpuset CLI tests)
+
+----------------------------------------------------------------------
+Ran 57 tests in X.XXXs
 
 OK
-
-All tests passed!
 ```
 
 ## Test Types
 
-Currently all tests are **unit tests** that verify code behavior without requiring:
-- Root privileges
-- Special system configuration
-- External dependencies
+The test suite includes:
+
+### Unit Tests (23 tests - no root required)
+- **Converter tests**: Pure logic testing with mocks
+- **EPERM tests**: Error handling verification
+- **CpusetsInit tests**: System capability detection (read-only)
+
+### Integration Tests (34 tests - require root)
+- **Cpuset module tests**: Test interaction with cgroup v2 subsystem
+- **Cpuset CLI tests**: Test command-line interface integration
 
 Future test categories might include:
-- **Integration tests** - Test interaction between tuna components
-- **System tests** - Tests requiring actual CPU affinity operations (need root)
+- **System tests** - Full end-to-end tests requiring CPU affinity operations
 - **Regression tests** - Tests for specific bug fixes
+- **Performance tests** - Benchmarking cpuset operations
 
 ## Continuous Integration
 
-The test suite is designed to run in CI/CD environments:
-- All tests run without root privileges
+### Non-Root Tests (Recommended for CI)
+
+The non-root tests (23 tests) are designed to run in CI/CD environments:
+- Run without root privileges
 - No special system configuration required
 - Exit code 0 on success, non-zero on failure
+- Fast execution (< 1 second)
+- Includes basic cpuset capability detection tests
+
+```bash
+# CI-friendly test command
+python3 -m unittest discover -s tests -p "test_*.py" -v
+```
+
+### Root-Required Tests (Optional for CI)
+
+The cpuset tests (34 tests) can run in CI with special setup:
+- Requires root access or privileged containers
+- Requires cgroup v2 support
+- May need dedicated test runners with appropriate permissions
+- Slightly slower execution due to actual cgroup operations
+
+```bash
+# Full test suite (requires root)
+sudo python3 -m unittest discover -s tests -p "test_*.py" -v
+```

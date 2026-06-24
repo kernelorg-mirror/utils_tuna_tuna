@@ -21,7 +21,7 @@ cleanlogs:
 .PHONY: clean
 clean: pyclean
 
-.PHONY: tests unit-tests
+.PHONY: tests unit-tests test-eperm test-converters test-cpuset test-cpuset-cli test-all
 tests: unit-tests
 
 unit-tests:
@@ -29,3 +29,14 @@ unit-tests:
 
 test-eperm:
 	@python3 -m unittest tests.test_eperm_handling -v
+
+test-converters:
+	@python3 -m unittest tests.test_converters -v
+
+test-cpuset:
+	@sudo python3 -m unittest tests.test_cpuset -v
+
+test-cpuset-cli:
+	@sudo python3 -m unittest tests.test_cpuset_cli -v
+
+test-all: test-eperm test-converters test-cpuset test-cpuset-cli
