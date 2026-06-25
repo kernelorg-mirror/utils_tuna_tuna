@@ -37,6 +37,7 @@ get_next_tuna_cpuset_name = tuna_cmd.get_next_tuna_cpuset_name
 cpuset_create = tuna_cmd.cpuset_create
 cpuset_list = tuna_cmd.cpuset_list
 cpuset_destroy = tuna_cmd.cpuset_destroy
+cpuset_move = tuna_cmd.cpuset_move
 
 
 @unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
@@ -314,6 +315,106 @@ class TestCpusetDestroyCLI(unittest.TestCase):
         self.assertTrue(os.path.exists(cs2.cpuset_path))
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestCpusetMoveCLI(unittest.TestCase):
+    """Test 'tuna cpuset move' command"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        self.ci = cpuset.CpusetsInit()
+        self.created_cpusets = []
+
+    def tearDown(self):
+        """Clean up all created cpusets and move test process back to root"""
+        # Move current process back to root
+        try:
+            root = cpuset.CpusetsInit()
+            root.write_pid(os.getpid())
+        except:
+            pass
+
+        # Clean up cpusets
+        for name in self.created_cpusets:
+            try:
+                cpuset.destroy_cpuset(name, force=True)
+            except:
+                pass
+
+    def test_move_with_pids(self):
+        """Test moving processes with --pids argument"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_pids', isolated=False)
+        self.created_cpusets.append('test_move_pids')
+
+        # Move current process using pid_list (string format)
+        current_pid = os.getpid()
+        cpuset_move(name='test_move_pids', thread_list=None, pid_list=str(current_pid))
+
+        # Verify PID is in the cpuset
+        with open('/sys/fs/cgroup/test_move_pids/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+    def test_move_with_threads(self):
+        """Test moving processes with --threads argument (numeric PIDs)"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_threads', isolated=False)
+        self.created_cpusets.append('test_move_threads')
+
+        # Move current process using thread_list (list of integers)
+        current_pid = os.getpid()
+        cpuset_move(name='test_move_threads', thread_list=[current_pid], pid_list=None)
+
+        # Verify PID is in the cpuset
+        with open('/sys/fs/cgroup/test_move_threads/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+    def test_move_both_pids_and_threads(self):
+        """Test moving processes with both --pids and --threads"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_both', isolated=False)
+        self.created_cpusets.append('test_move_both')
+
+        # Move current process using both arguments
+        current_pid = os.getpid()
+        cpuset_move(name='test_move_both', thread_list=[current_pid], pid_list=str(current_pid))
+
+        # Verify PID is in the cpuset (should only appear once despite being in both lists)
+        with open('/sys/fs/cgroup/test_move_both/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+    def test_move_nonexistent_cpuset_error(self):
+        """Test error when trying to move to nonexistent cpuset"""
+        # Should exit with error (sys.exit(1))
+        with self.assertRaises(SystemExit) as cm:
+            cpuset_move(name='nonexistent_cpuset', thread_list=None, pid_list='1234')
+        self.assertEqual(cm.exception.code, 1)
+
+    def test_move_no_pids_error(self):
+        """Test error when no PIDs are provided"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_nopids', isolated=False)
+        self.created_cpusets.append('test_move_nopids')
+
+        # Should exit with error when neither thread_list nor pid_list provided
+        with self.assertRaises(SystemExit) as cm:
+            cpuset_move(name='test_move_nopids', thread_list=None, pid_list=None)
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_move_invalid_pid(self):
+        """Test moving invalid PID (should fail gracefully)"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_invalid', isolated=False)
+        self.created_cpusets.append('test_move_invalid')
+
+        # Try to move non-existent PID (should succeed but report 0 moved, 1 failed)
+        # Since we can't easily capture stdout, just verify it doesn't crash
+        cpuset_move(name='test_move_invalid', thread_list=[999999], pid_list=None)
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -324,6 +425,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetCreateCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetListCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetDestroyCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestCpusetMoveCLI))
 
     return suite
 

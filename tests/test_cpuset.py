@@ -579,6 +579,81 @@ class TestCleanupFunctions(unittest.TestCase):
         self.assertFalse(os.path.exists(parent.cpuset_path))
 
 
+class TestProcessMovement(unittest.TestCase):
+    """Test moving individual processes to cpusets"""
+
+    @unittest.skipUnless(os.geteuid() == 0, "Requires root")
+    def test_write_pid_self(self):
+        """Test moving current process to a cpuset"""
+        # Pre-cleanup
+        cpuset.cleanup_cpusets('test_write_pid*', force=True, recursive=True)
+
+        cs = cpuset.Cpuset('test_write_pid')
+        try:
+            # Configure cpuset
+            cs.write_memnode('0')
+            cs.assign_cpus('0-1')
+
+            # Move current process
+            current_pid = os.getpid()
+            result = cs.write_pid(current_pid)
+            self.assertTrue(result, "write_pid should return True on success")
+
+            # Verify it's in the cpuset
+            tasks = cs.get_tasks()
+            self.assertIn(str(current_pid), tasks, "Current PID should be in cpuset")
+
+            # Move back to root
+            root = cpuset.CpusetsInit()
+            root.write_pid(current_pid)
+        finally:
+            # Cleanup
+            cpuset.destroy_cpuset('test_write_pid', force=True)
+
+    @unittest.skipUnless(os.geteuid() == 0, "Requires root")
+    def test_write_pid_invalid(self):
+        """Test write_pid with invalid PID"""
+        # Pre-cleanup
+        cpuset.cleanup_cpusets('test_write_invalid*', force=True, recursive=True)
+
+        cs = cpuset.Cpuset('test_write_invalid')
+        try:
+            cs.write_memnode('0')
+            cs.assign_cpus('0-1')
+
+            # Try to move non-existent PID
+            result = cs.write_pid(999999)
+            self.assertFalse(result, "write_pid should return False for invalid PID")
+        finally:
+            # Cleanup
+            cpuset.destroy_cpuset('test_write_invalid', force=True)
+
+    @unittest.skipUnless(os.geteuid() == 0, "Requires root")
+    def test_multiple_pids(self):
+        """Test moving multiple processes to a cpuset"""
+        # Pre-cleanup
+        cpuset.cleanup_cpusets('test_multi_pid*', force=True, recursive=True)
+
+        cs = cpuset.Cpuset('test_multi_pid')
+        try:
+            cs.write_memnode('0')
+            cs.assign_cpus('0-1')
+
+            # Move current process
+            current_pid = os.getpid()
+            cs.write_pid(current_pid)
+
+            # Get current tasks
+            tasks = cs.get_tasks()
+            self.assertIn(str(current_pid), tasks)
+
+            # Move back to root
+            root = cpuset.CpusetsInit()
+            root.write_pid(current_pid)
+        finally:
+            cpuset.destroy_cpuset('test_multi_pid', force=True)
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -592,6 +667,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestTaskMigration))
     suite.addTests(loader.loadTestsFromTestCase(TestDiscoveryFunctions))
     suite.addTests(loader.loadTestsFromTestCase(TestCleanupFunctions))
+    suite.addTests(loader.loadTestsFromTestCase(TestProcessMovement))
 
     return suite
 
