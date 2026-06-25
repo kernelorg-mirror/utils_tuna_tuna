@@ -276,6 +276,8 @@ def gen_parser():
     cpuset_create.add_argument('-c', '--cpus', **MODS['cpus'], required=True)
     cpuset_create.add_argument('-n', '--name', type=str, metavar='NAME', help='Cpuset name (default: auto-generate tunaN)')
     cpuset_create.add_argument('-i', '--isolated', action='store_true', help='Set CPU partition to isolated')
+    cpuset_create.add_argument('-m', '--memory-nodes', type=str, metavar='MEM-NODES', dest='memory_nodes',
+                                help='Memory nodes (default: auto-detect from CPUs, e.g., "0" or "0-1")')
 
     # cpuset list
     cpuset_list = cpuset_subparser.add_parser('list', description='List cpusets', help='List cpusets')
@@ -829,13 +831,14 @@ def get_next_tuna_cpuset_name():
             return f'tuna{i}'
 
 
-def cpuset_create(cpu_list, name, isolated):
+def cpuset_create(cpu_list, name, isolated, memory_nodes=None):
     """Handler for 'tuna cpuset create' command.
 
     Args:
         cpu_list: List of CPU numbers to assign to cpuset
         name: Cpuset name (None for auto-generated tunaN)
         isolated: If True, set CPU partition to isolated
+        memory_nodes: Memory nodes string (None for auto-detect from CPUs)
     """
     # Check cgroup v2 support
     ci = cpuset.CpusetsInit()
@@ -847,6 +850,10 @@ def cpuset_create(cpu_list, name, isolated):
     if name is None:
         name = get_next_tuna_cpuset_name()
 
+    # Auto-detect NUMA memory nodes if not specified
+    if memory_nodes is None:
+        memory_nodes = cpuset.get_numa_nodes_for_cpus(cpu_list)
+
     # Convert CPU list to string format (e.g., [0,1,2,3] -> "0-3")
     cpu_str = tuna.collapse_cpulist(cpu_list)
 
@@ -855,14 +862,14 @@ def cpuset_create(cpu_list, name, isolated):
         cs = cpuset.Cpuset(name)
 
         # Configure it (must set memnode before CPUs in cgroup v2)
-        cs.write_memnode('0')
+        cs.write_memnode(memory_nodes)
         cs.assign_cpus(cpu_str)
 
         # Set isolated partition if requested
         if isolated:
             cs.set_cpu_exclusive()
 
-        print(f"Created cpuset '{name}' with CPUs {cpu_str}" +
+        print(f"Created cpuset '{name}' with CPUs {cpu_str}, memory nodes {memory_nodes}" +
               (f" (isolated)" if isolated else ""))
 
     except (OSError, ValueError) as e:
@@ -1308,7 +1315,7 @@ def main():
     elif args.command == 'cpuset':
         # Handle cpuset subcommands
         if args.cpuset_command == 'create':
-            cpuset_create(args.cpu_list, args.name, args.isolated)
+            cpuset_create(args.cpu_list, args.name, args.isolated, args.memory_nodes)
 
         elif args.cpuset_command == 'list':
             cpuset_list(args.pattern, args.verbose, args.skip_empty, args.recursive)

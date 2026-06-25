@@ -326,6 +326,115 @@ class TaskMigrate:
 
 
 #
+# NUMA topology detection (adapted from rteval/systopology.py)
+#
+
+class NumaNode:
+    """Represents a NUMA node with its CPUs.
+
+    Simplified from rteval.systopology.NumaNode for cpuset memory node detection.
+    """
+
+    def __init__(self, nodeid, cpus):
+        """Initialize NUMA node.
+
+        Args:
+            nodeid: NUMA node ID (integer)
+            cpus: Set of CPU numbers in this node
+        """
+        self.nodeid = nodeid
+        self.cpus = cpus
+
+    def __contains__(self, cpu):
+        """Check if CPU is in this NUMA node."""
+        return cpu in self.cpus
+
+    def __int__(self):
+        """Return node ID as integer."""
+        return self.nodeid
+
+
+def discover_numa_nodes():
+    """Discover NUMA topology.
+
+    Returns dict mapping node IDs to NumaNode objects.
+    Handles both multi-node systems and single-node systems.
+
+    Adapted from rteval.systopology.SysTopology.
+    """
+    nodes = {}
+    node_paths = glob('/sys/devices/system/node/node[0-9]*')
+
+    if node_paths:
+        # Multi-node NUMA system
+        for path in sorted(node_paths):
+            nodeid = int(os.path.basename(path)[4:])
+            cpulist_file = os.path.join(path, 'cpulist')
+            try:
+                with open(cpulist_file, 'r', encoding='utf-8') as f:
+                    cpulist_str = f.read().strip()
+                    # Parse CPU list string (e.g., "0-7" or "0,2,4-7")
+                    from tuna import tuna
+                    cpu_list = tuna.cpustring_to_list(cpulist_str)
+                    nodes[nodeid] = NumaNode(nodeid, set(cpu_list))
+            except (OSError, ValueError):
+                # Skip nodes we can't read
+                continue
+    else:
+        # Single-node system (no /sys/devices/system/node/node*)
+        # Fallback like rteval.systopology.SimNumaNode
+        try:
+            with open('/sys/devices/system/cpu/possible', 'r', encoding='utf-8') as f:
+                cpulist_str = f.read().strip()
+                from tuna import tuna
+                cpu_list = tuna.cpustring_to_list(cpulist_str)
+                nodes[0] = NumaNode(0, set(cpu_list))
+        except (OSError, ValueError):
+            # Last resort: assume node 0 exists
+            nodes[0] = NumaNode(0, set())
+
+    return nodes
+
+
+def get_numa_nodes_for_cpus(cpu_list):
+    """Determine which NUMA nodes contain the given CPUs.
+
+    Args:
+        cpu_list: List of CPU numbers (e.g., [0, 1, 8, 9])
+
+    Returns:
+        String suitable for cpuset.mems (e.g., "0", "0-1", "0,2")
+
+    Example:
+        On a 2-node system with CPUs 0-7 on node0, 8-15 on node1:
+        - get_numa_nodes_for_cpus([0,1,2]) returns "0"
+        - get_numa_nodes_for_cpus([8,9,10]) returns "1"
+        - get_numa_nodes_for_cpus([0,1,8,9]) returns "0-1"
+    """
+    if not cpu_list:
+        # No CPUs specified, default to node 0
+        return "0"
+
+    nodes = discover_numa_nodes()
+
+    # Find which nodes contain our CPUs
+    required_nodes = set()
+    for cpu in cpu_list:
+        for nodeid, node in nodes.items():
+            if cpu in node:
+                required_nodes.add(nodeid)
+                break
+
+    if not required_nodes:
+        # Fallback if no matches found (shouldn't happen)
+        return "0"
+
+    # Convert node IDs to string format
+    from tuna import tuna
+    return tuna.collapse_cpulist(sorted(required_nodes))
+
+
+#
 # Tuna-specific utility functions for cpuset discovery and management
 #
 
