@@ -22,7 +22,7 @@ class Cpuset:
 
     mpath = '/sys/fs/cgroup'
 
-    def __init__(self, name=None, auto_destroy=False):
+    def __init__(self, name=None, auto_destroy=False, existing_ok=False):
         """
         Initialize a cpuset
 
@@ -32,11 +32,14 @@ class Cpuset:
                          exiting a context manager (rteval style).
                          If False (default), cpuset persists after program exits
                          (tuna style).
+            existing_ok: If True, suppress warning when cpuset already exists.
+                        Use this when accessing an existing cpuset rather than
+                        creating a new one (default: False).
         """
         self.cpuset_name = None
         self._cpuset_path = None
         self.auto_destroy = auto_destroy
-        self.create_cpuset(name)
+        self.create_cpuset(name, existing_ok=existing_ok)
 
     @property
     def cpuset_path(self):
@@ -46,12 +49,16 @@ class Cpuset:
     def __str__(self):
         return f'cpuset_name={self.cpuset_name}, cpuset_path={self.cpuset_path}'
 
-    def create_cpuset(self, name=None):
+    def create_cpuset(self, name=None, existing_ok=False):
         """
         Create a cpuset (cgroup) below /sys/fs/cgroup
 
-        If the cpuset already exists, prints a warning and returns without
-        creating a new one.
+        If the cpuset already exists, prints a warning (unless existing_ok=True)
+        and returns without creating a new one.
+
+        Args:
+            name: Name of the cpuset to create
+            existing_ok: If True, don't warn when cpuset already exists
         """
         if name is None:
             raise ValueError("cpuset name cannot be None")
@@ -60,8 +67,9 @@ class Cpuset:
 
         # Check if cpuset already exists
         if os.path.exists(path):
-            logger.warning(f"Cpuset '{name}' already exists at {path}")
-            print(f"Warning: cpuset '{name}' already exists at {path}")
+            if not existing_ok:
+                logger.warning(f"Cpuset '{name}' already exists at {path}")
+                print(f"Warning: cpuset '{name}' already exists at {path}")
             self._cpuset_path = path
             return
 
