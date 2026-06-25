@@ -654,6 +654,75 @@ class TestProcessMovement(unittest.TestCase):
             cpuset.destroy_cpuset('test_multi_pid', force=True)
 
 
+class TestNumaDetection(unittest.TestCase):
+    """Test NUMA topology detection functions"""
+
+    def test_discover_numa_nodes(self):
+        """Test that NUMA node discovery returns valid data"""
+        nodes = cpuset.discover_numa_nodes()
+
+        # Should have at least one node
+        self.assertGreaterEqual(len(nodes), 1)
+
+        # All nodes should have node IDs starting from 0
+        self.assertIn(0, nodes)
+
+        # Each node should have CPUs
+        for nodeid, node in nodes.items():
+            self.assertIsInstance(nodeid, int)
+            self.assertIsInstance(node, cpuset.NumaNode)
+            self.assertEqual(node.nodeid, nodeid)
+            self.assertIsInstance(node.cpus, set)
+
+    def test_get_numa_nodes_for_cpus_basic(self):
+        """Test NUMA node detection for basic CPU lists"""
+        # Get available nodes
+        nodes = cpuset.discover_numa_nodes()
+
+        # Get some CPUs from first node
+        first_node = nodes[min(nodes.keys())]
+        test_cpus = list(first_node.cpus)[:4] if len(first_node.cpus) >= 4 else list(first_node.cpus)
+
+        if test_cpus:
+            result = cpuset.get_numa_nodes_for_cpus(test_cpus)
+            # Should return a string
+            self.assertIsInstance(result, str)
+            # Should contain at least the first node
+            self.assertIn(str(min(nodes.keys())), result)
+
+    def test_get_numa_nodes_for_empty_list(self):
+        """Test NUMA node detection for empty CPU list"""
+        result = cpuset.get_numa_nodes_for_cpus([])
+        # Should default to "0"
+        self.assertEqual(result, "0")
+
+    def test_get_numa_nodes_for_single_cpu(self):
+        """Test NUMA node detection for single CPU"""
+        # Get first available CPU
+        nodes = cpuset.discover_numa_nodes()
+        first_node = nodes[min(nodes.keys())]
+
+        if first_node.cpus:
+            test_cpu = list(first_node.cpus)[0]
+            result = cpuset.get_numa_nodes_for_cpus([test_cpu])
+            # Should return a valid node string
+            self.assertIsInstance(result, str)
+            self.assertTrue(len(result) > 0)
+
+    def test_numa_node_contains(self):
+        """Test NumaNode __contains__ operator"""
+        node = cpuset.NumaNode(0, {0, 1, 2, 3})
+        self.assertIn(0, node)
+        self.assertIn(3, node)
+        self.assertNotIn(4, node)
+        self.assertNotIn(100, node)
+
+    def test_numa_node_int(self):
+        """Test NumaNode __int__ operator"""
+        node = cpuset.NumaNode(5, {0, 1})
+        self.assertEqual(int(node), 5)
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -661,6 +730,7 @@ def suite():
 
     # Add all test classes
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetsInit))
+    suite.addTests(loader.loadTestsFromTestCase(TestNumaDetection))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetCreation))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetConfiguration))
     suite.addTests(loader.loadTestsFromTestCase(TestContextManager))

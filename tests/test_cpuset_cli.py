@@ -160,6 +160,33 @@ class TestCpusetCreateCLI(unittest.TestCase):
             # Should be 'isolated' (or possibly 'root'/'member' if not supported)
             self.assertIn(partition, ['isolated', 'root', 'member'])
 
+    def test_create_with_numa_autodetect(self):
+        """Test creating cpuset with NUMA auto-detection (no --memory-nodes)"""
+        cpuset_create(cpu_list=[0, 1], name='test_numa_auto', isolated=False, memory_nodes=None)
+        self.created_cpusets.append('test_numa_auto')
+
+        # Verify cpuset exists
+        self.assertTrue(os.path.exists('/sys/fs/cgroup/test_numa_auto'))
+
+        # Verify memory nodes are set (should be auto-detected)
+        with open('/sys/fs/cgroup/test_numa_auto/cpuset.mems') as f:
+            mems = f.read().strip()
+        # Should have at least one memory node set
+        self.assertTrue(len(mems) > 0)
+        # On single-node system, should be "0"
+        # On multi-node, could be "0", "1", "0-1", etc.
+        self.assertRegex(mems, r'^[0-9,-]+$')
+
+    def test_create_with_numa_manual(self):
+        """Test creating cpuset with manual --memory-nodes override"""
+        cpuset_create(cpu_list=[0, 1], name='test_numa_manual', isolated=False, memory_nodes='0')
+        self.created_cpusets.append('test_numa_manual')
+
+        # Verify memory nodes are set to what we specified
+        with open('/sys/fs/cgroup/test_numa_manual/cpuset.mems') as f:
+            mems = f.read().strip()
+        self.assertEqual(mems, '0')
+
 
 @unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
 @unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
