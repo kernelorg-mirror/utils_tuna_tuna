@@ -107,13 +107,20 @@ Tests are organized using Python's `unittest` framework. Each test file contains
 
 ### Current Tests
 
-#### Non-Root Tests (29 tests)
+#### Non-Root Tests (37 tests)
 
 - **test_eperm_handling.py** (6 tests) - Tests for EPERM error handling
   - Verifies that Permission Denied errors are handled gracefully
   - Tests reading and setting affinity, scheduler, and priority on PID 1
   - Ensures tuna handles permission errors without crashing
   - Run: `python3 -m unittest tests.test_eperm_handling -v`
+
+- **test_process_blocklist.py** (8 tests) - Process blocklist functionality
+  - Verifies that critical system processes (systemd, systemd-logind, etc.) are protected
+  - Tests that blocklisted processes cannot be moved to custom cpusets
+  - Prevents system instability and shutdown issues caused by moving critical processes
+  - 6 non-root tests verify blocklist logic, 2 root tests verify actual blocking
+  - Run: `python3 -m unittest tests.test_process_blocklist -v`
 
 - **test_converters.py** (12 tests) - Tests for argument converter functions
   - Tests `threadstring_to_list()`: Converting thread specifications to PID lists
@@ -137,7 +144,12 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Validates smart NUMA-aware memory node assignment for cpusets
   - Run: `python3 -m unittest tests.test_cpuset.TestNumaDetection -v`
 
-#### Root-Required Tests (42 tests)
+#### Root-Required Tests (44 tests)
+
+- **test_process_blocklist.py** (2 tests) - Process blocklist root tests
+  - Tests actual blocking of systemd from being moved to cpusets
+  - Verifies normal processes can still be moved
+  - Run: `sudo python3 -m unittest tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_blocks_systemd tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_allows_normal_process -v`
 
 - **test_cpuset.py** (22 tests) - Core cpuset module tests
   - TestCpusetCreation: Creating and destroying cpusets
@@ -149,21 +161,21 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Note: TestCpusetsInit (5 tests) runs without root, see non-root section
   - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 27 tests with root)
 
-- **test_cpuset_cli.py** (20 tests) - CLI command tests
+- **test_cpuset_cli.py** (22 tests) - CLI command tests
   - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
   - TestCpusetCreateCLI: Create command with auto/custom names, --isolated, and NUMA auto-detection/override
   - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
   - TestCpusetDestroyCLI: Destroy command with patterns and safety options
-  - TestCpusetMoveCLI: Move command with --pids, --threads, error handling
+  - TestCpusetMoveCLI: Move command with --pids, --threads, error handling, blocklist protection
   - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
 
-**Total: 71 tests** (29 non-root + 42 root-required)
+**Total: 83 tests** (37 non-root + 46 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
 The test suite is split between tests that require root and those that don't:
 
-#### Non-Root Tests (29 tests)
+#### Non-Root Tests (37 tests)
 
 These tests run without root privileges:
 
@@ -171,17 +183,22 @@ These tests run without root privileges:
    - They intentionally trigger permission errors by trying to modify PID 1
    - Success means the error was caught and handled properly
 
-2. **Converter tests** use mock objects instead of real system access
+2. **Process blocklist tests** (6 non-root tests) verify the blocklist logic
+   - Test that critical processes (systemd, systemd-logind, etc.) are identified correctly
+   - Verify the blocklist prevents system instability and shutdown issues
+   - No actual process movement required - tests the detection logic
+
+3. **Converter tests** use mock objects instead of real system access
    - Test pure logic: string parsing and conversion
    - MockPidStats provides test data without accessing /proc
    - No actual process manipulation occurs
 
-3. **CpusetsInit tests** verify system capability detection
+4. **CpusetsInit tests** verify system capability detection
    - Test cgroup v2 detection logic
    - Check NUMA node configuration
    - Read-only operations that don't require root
 
-4. **NUMA detection tests** verify NUMA topology discovery
+5. **NUMA detection tests** verify NUMA topology discovery
    - Test NUMA node discovery from sysfs
    - Test smart memory node assignment for CPU lists
    - Read-only operations that work on any system (single or multi-node)

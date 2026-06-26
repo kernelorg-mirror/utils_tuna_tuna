@@ -296,7 +296,7 @@ def gen_parser():
 
     # cpuset move
     cpuset_move = cpuset_subparser.add_parser('move', description='Move processes to a cpuset', help='Move processes to a cpuset')
-    cpuset_move.add_argument('-n', '--name', type=str, metavar='NAME', required=True, help='Cpuset name to move processes to')
+    cpuset_move.add_argument('name', type=str, metavar='NAME', help='Cpuset name to move processes to')
     cpuset_move.add_argument('-t', '--threads', **MODS['threads'])
     cpuset_move.add_argument('-p', '--pids', dest='pid_list', type=str, metavar='PID-LIST', help='Comma-separated list of PIDs to move')
 
@@ -1082,12 +1082,19 @@ def cpuset_move(name, thread_list, pid_list):
     # Move each PID to the cpuset
     success_count = 0
     fail_count = 0
+    blocked_count = 0
 
     for pid in pids:
-        if cs.write_pid(pid):
+        # Check if process is on the blocklist before attempting to move
+        if cpuset.Cpuset._is_process_blocklisted(pid):
+            comm = cpuset.Cpuset._get_process_name(pid)
+            print(f"Skipping PID {pid} ({comm}): critical system process", file=sys.stderr)
+            fail_count += 1
+            blocked_count += 1
+        elif cs.write_pid(pid):
             success_count += 1
         else:
-            # write_pid returns False on failure
+            # write_pid returns False on failure (permission, process gone, etc.)
             print(f"Warning: failed to move PID {pid} to cpuset '{name}'", file=sys.stderr)
             fail_count += 1
 

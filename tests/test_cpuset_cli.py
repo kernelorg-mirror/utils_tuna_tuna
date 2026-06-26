@@ -376,7 +376,7 @@ class TestCpusetMoveCLI(unittest.TestCase):
 
         # Move current process using pid_list (string format)
         current_pid = os.getpid()
-        cpuset_move(name='test_move_pids', thread_list=None, pid_list=str(current_pid))
+        cpuset_move('test_move_pids', thread_list=None, pid_list=str(current_pid))
 
         # Verify PID is in the cpuset
         with open('/sys/fs/cgroup/test_move_pids/cgroup.procs') as f:
@@ -391,7 +391,7 @@ class TestCpusetMoveCLI(unittest.TestCase):
 
         # Move current process using thread_list (list of integers)
         current_pid = os.getpid()
-        cpuset_move(name='test_move_threads', thread_list=[current_pid], pid_list=None)
+        cpuset_move('test_move_threads', thread_list=[current_pid], pid_list=None)
 
         # Verify PID is in the cpuset
         with open('/sys/fs/cgroup/test_move_threads/cgroup.procs') as f:
@@ -406,7 +406,7 @@ class TestCpusetMoveCLI(unittest.TestCase):
 
         # Move current process using both arguments
         current_pid = os.getpid()
-        cpuset_move(name='test_move_both', thread_list=[current_pid], pid_list=str(current_pid))
+        cpuset_move('test_move_both', thread_list=[current_pid], pid_list=str(current_pid))
 
         # Verify PID is in the cpuset (should only appear once despite being in both lists)
         with open('/sys/fs/cgroup/test_move_both/cgroup.procs') as f:
@@ -417,7 +417,7 @@ class TestCpusetMoveCLI(unittest.TestCase):
         """Test error when trying to move to nonexistent cpuset"""
         # Should exit with error (sys.exit(1))
         with self.assertRaises(SystemExit) as cm:
-            cpuset_move(name='nonexistent_cpuset', thread_list=None, pid_list='1234')
+            cpuset_move('nonexistent_cpuset', thread_list=None, pid_list='1234')
         self.assertEqual(cm.exception.code, 1)
 
     def test_move_no_pids_error(self):
@@ -428,7 +428,7 @@ class TestCpusetMoveCLI(unittest.TestCase):
 
         # Should exit with error when neither thread_list nor pid_list provided
         with self.assertRaises(SystemExit) as cm:
-            cpuset_move(name='test_move_nopids', thread_list=None, pid_list=None)
+            cpuset_move('test_move_nopids', thread_list=None, pid_list=None)
         self.assertEqual(cm.exception.code, 2)
 
     def test_move_invalid_pid(self):
@@ -437,9 +437,44 @@ class TestCpusetMoveCLI(unittest.TestCase):
         cpuset_create(cpu_list=[0, 1], name='test_move_invalid', isolated=False)
         self.created_cpusets.append('test_move_invalid')
 
-        # Try to move non-existent PID (should succeed but report 0 moved, 1 failed)
-        # Since we can't easily capture stdout, just verify it doesn't crash
-        cpuset_move(name='test_move_invalid', thread_list=[999999], pid_list=None)
+        # Try to move non-existent PID - should exit with error since all moves failed
+        with self.assertRaises(SystemExit) as cm:
+            cpuset_move('test_move_invalid', thread_list=[999999], pid_list=None)
+        self.assertEqual(cm.exception.code, 1)
+
+    def test_move_blocklisted_process(self):
+        """Test that blocklisted processes (like systemd) cannot be moved"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_blocklist', isolated=False)
+        self.created_cpusets.append('test_move_blocklist')
+
+        # Try to move PID 1 (systemd) - should be blocked and exit with error
+        # since all moves failed (success_count == 0)
+        with self.assertRaises(SystemExit) as cm:
+            cpuset_move('test_move_blocklist', thread_list=None, pid_list='1')
+        self.assertEqual(cm.exception.code, 1)
+
+        # Verify PID 1 is NOT in the cpuset
+        with open('/sys/fs/cgroup/test_move_blocklist/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertNotIn('1', pids, "PID 1 (systemd) should not be in the cpuset")
+
+    def test_move_mixed_blocklisted_and_normal(self):
+        """Test moving mix of blocklisted and normal processes"""
+        # Create a cpuset
+        cpuset_create(cpu_list=[0, 1], name='test_move_mixed', isolated=False)
+        self.created_cpusets.append('test_move_mixed')
+
+        # Try to move both PID 1 (blocklisted) and our own PID (normal)
+        current_pid = os.getpid()
+        cpuset_move('test_move_mixed', thread_list=None, pid_list=f'1,{current_pid}')
+
+        # Verify PID 1 is NOT in the cpuset
+        with open('/sys/fs/cgroup/test_move_mixed/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertNotIn('1', pids, "PID 1 should be blocked")
+        # Our PID should be there
+        self.assertIn(str(current_pid), pids, "Normal process should be moved")
 
 
 def suite():
