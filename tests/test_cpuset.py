@@ -200,11 +200,62 @@ class TestCpusetConfiguration(unittest.TestCase):
 
     def test_cpu_exclusive(self):
         """Test CPU exclusive (partition) setting"""
+        # Find a CPU that isn't already exclusively allocated to avoid conflicts
+        # Read all existing cpusets and their exclusive CPUs
+        used_cpus = set()
+        all_cpusets = cpuset.list_cpusets(recursive=True)
+
+        for cs_name in all_cpusets:
+            cs_path = os.path.join('/sys/fs/cgroup', cs_name)
+            partition_file = os.path.join(cs_path, 'cpuset.cpus.partition')
+
+            # Check if this cpuset has an isolated partition
+            if os.path.exists(partition_file):
+                with open(partition_file) as f:
+                    partition = f.read().strip()
+                if partition.startswith('isolated'):
+                    # This cpuset has exclusively allocated CPUs
+                    cpus_file = os.path.join(cs_path, 'cpuset.cpus')
+                    if os.path.exists(cpus_file):
+                        with open(cpus_file) as f:
+                            cpus_str = f.read().strip()
+                        if cpus_str:
+                            # Parse CPU list and add to used set
+                            from tuna import tuna
+                            try:
+                                cpu_list = tuna.expand_cpulist(cpus_str)
+                                used_cpus.update(cpu_list)
+                            except:
+                                pass
+
+        # Get actual number of CPUs on this system
+        # Read from root cgroup's effective CPUs
+        root_cpus_file = '/sys/fs/cgroup/cpuset.cpus.effective'
+        try:
+            with open(root_cpus_file) as f:
+                root_cpus_str = f.read().strip()
+            from tuna import tuna
+            available_cpus = tuna.expand_cpulist(root_cpus_str)
+        except:
+            # Fallback: use multiprocessing to get CPU count
+            import multiprocessing
+            available_cpus = list(range(multiprocessing.cpu_count()))
+
+        # Find first available CPU that isn't exclusively allocated
+        test_cpu = None
+        for cpu_num in available_cpus:
+            if cpu_num not in used_cpus:
+                test_cpu = str(cpu_num)
+                break
+
+        if test_cpu is None:
+            self.skipTest("No available CPUs found for exclusive partition test (all CPUs are exclusively allocated)")
+
         cs = cpuset.Cpuset('test_exclusive')
         self.test_cpusets.append(cs)
 
         cs.write_memnode('0')
-        cs.assign_cpus('0')
+        cs.assign_cpus(test_cpu)
 
         # Try to set exclusive (may not be supported on all kernels)
         cs.set_cpu_exclusive()
@@ -213,8 +264,9 @@ class TestCpusetConfiguration(unittest.TestCase):
         if os.path.exists(partition_file):
             with open(partition_file) as f:
                 partition = f.read().strip()
-            # Should be 'isolated' or 'root' (if not supported)
-            self.assertIn(partition, ['isolated', 'root', 'member'])
+            # Should be 'isolated', 'root', or 'member'
+            self.assertIn(partition, ['isolated', 'root', 'member'],
+                         f"Unexpected partition state: {partition}")
 
 
 @unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
