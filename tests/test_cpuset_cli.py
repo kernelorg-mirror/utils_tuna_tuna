@@ -248,12 +248,12 @@ class TestCpusetListCLI(unittest.TestCase):
         self.assertIn('test_list_2', cpusets)
         self.assertIn('test_list_empty', cpusets)
 
-    def test_list_skip_empty(self):
-        """Test cpuset list with --skip-empty"""
+    def test_list_default_skips_empty(self):
+        """Test cpuset list default behavior (skips empty cpusets)"""
         # Get all cpusets matching pattern
         all_cpusets = cpuset.list_cpusets(pattern='test_list_*', recursive=False)
 
-        # Filter out empty ones manually (simulating --skip-empty)
+        # Filter out empty ones manually (simulating default behavior)
         non_empty = []
         for cs_name in all_cpusets:
             cs_path = os.path.join('/sys/fs/cgroup', cs_name)
@@ -300,7 +300,7 @@ class TestCpusetDestroyCLI(unittest.TestCase):
 
         # Destroy it (without force, no tasks)
         cpuset_destroy(name='test_destroy_single', pattern=None, force=False,
-                       skip_empty=False, recursive=True)
+                       include_empty=True, recursive=True)
 
         # Should be gone
         self.assertFalse(os.path.exists(path))
@@ -317,15 +317,15 @@ class TestCpusetDestroyCLI(unittest.TestCase):
 
         # Destroy by pattern
         cpuset_destroy(name=None, pattern='test_destroy_bulk_*', force=True,
-                       skip_empty=False, recursive=False)
+                       include_empty=True, recursive=False)
 
         # Should be gone
         self.assertFalse(os.path.exists(cs1.cpuset_path))
         self.assertFalse(os.path.exists(cs2.cpuset_path))
         self.created_cpusets = []
 
-    def test_destroy_with_skip_empty(self):
-        """Test destroying with --skip-empty (should skip empty cpusets)"""
+    def test_destroy_default_skips_empty(self):
+        """Test destroying with default behavior (skips empty cpusets)"""
         # Create cpuset with CPUs
         cs1 = cpuset.Cpuset('test_destroy_nonempty')
         cs1.write_memnode('0')
@@ -337,9 +337,9 @@ class TestCpusetDestroyCLI(unittest.TestCase):
         cs2.write_memnode('0')
         self.created_cpusets.append('test_destroy_empty')
 
-        # Destroy with skip_empty
+        # Destroy with default (include_empty=False, which skips empty)
         cpuset_destroy(name=None, pattern='test_destroy_*', force=True,
-                       skip_empty=True, recursive=False)
+                       include_empty=False, recursive=False)
 
         # Non-empty should be destroyed
         self.assertFalse(os.path.exists(cs1.cpuset_path))
@@ -617,8 +617,8 @@ class TestCpusetStatusCLI(unittest.TestCase):
         except:
             pass
 
-    def test_status_skip_empty(self):
-        """Test status with skip_empty option"""
+    def test_status_empty_filtering(self):
+        """Test status filtering of empty cpusets"""
         # Create cpuset with CPUs
         cs1 = cpuset.Cpuset('test_status_filled')
         cs1.write_memnode('0')
