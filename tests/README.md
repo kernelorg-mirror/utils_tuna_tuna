@@ -9,10 +9,10 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 ## Quick Start
 
 ```bash
-# Run all non-root tests only (29 tests)
+# Run all non-root tests only (37 tests)
 make tests
 
-# Run ALL tests (all 71 tests, requires sudo for root-required tests)
+# Run ALL tests (all 91 tests, requires sudo for root-required tests)
 make test-all
 
 # Run specific test module
@@ -32,12 +32,12 @@ sudo python3 -m unittest tests.test_cpuset -v
 Run all unit tests using any of these methods:
 
 ```bash
-# Using make (non-root tests only, 29 tests)
+# Using make (non-root tests only, 37 tests)
 make tests
 # or
 make unit-tests
 
-# Using make (ALL tests including root-required tests, 71 tests)
+# Using make (ALL tests including root-required tests, 91 tests)
 make test-all
 
 # Using the test runner directly (non-root tests only)
@@ -144,32 +144,35 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Validates smart NUMA-aware memory node assignment for cpusets
   - Run: `python3 -m unittest tests.test_cpuset.TestNumaDetection -v`
 
-#### Root-Required Tests (44 tests)
+#### Root-Required Tests (54 tests)
 
 - **test_process_blocklist.py** (2 tests) - Process blocklist root tests
   - Tests actual blocking of systemd from being moved to cpusets
   - Verifies normal processes can still be moved
   - Run: `sudo python3 -m unittest tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_blocks_systemd tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_allows_normal_process -v`
 
-- **test_cpuset.py** (22 tests) - Core cpuset module tests
+- **test_cpuset.py** (25 tests) - Core cpuset module tests
   - TestCpusetCreation: Creating and destroying cpusets
   - TestCpusetConfiguration: CPU/memory assignment
   - TestContextManager: auto_destroy behavior with context managers
+  - TestProcessMovement: write_pid() functionality
   - TestTaskMigration: Process migration between cpusets
   - TestDiscoveryFunctions: list_cpusets() with patterns and recursion
   - TestCleanupFunctions: destroy_cpuset() and cleanup_cpusets()
-  - Note: TestCpusetsInit (5 tests) runs without root, see non-root section
-  - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 27 tests with root)
+  - Note: TestCpusetsInit (5 tests) and TestNumaDetection (6 tests) run without root, see non-root section
+  - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 36 tests with root)
 
-- **test_cpuset_cli.py** (22 tests) - CLI command tests
+- **test_cpuset_cli.py** (30 tests) - CLI command tests
   - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
   - TestCpusetCreateCLI: Create command with auto/custom names, --isolated, and NUMA auto-detection/override
   - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
   - TestCpusetDestroyCLI: Destroy command with patterns and safety options
   - TestCpusetMoveCLI: Move command with --pids, --threads, error handling, blocklist protection
+  - TestCpusetShowCLI: Show command for detailed cpuset information
+  - TestCpusetStatusCLI: Status command for system-wide cpuset overview
   - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
 
-**Total: 83 tests** (37 non-root + 46 root-required)
+**Total: 91 tests** (37 non-root + 54 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -209,11 +212,11 @@ These tests run without root privileges:
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
 
-#### Root-Required Tests (42 tests)
+#### Root-Required Tests (54 tests)
 
 These tests require root to create/manipulate cgroups:
 
-1. **Cpuset module tests** (22 tests) create actual cgroups in /sys/fs/cgroup
+1. **Cpuset module tests** (25 tests) create actual cgroups in /sys/fs/cgroup
    - Test real cgroup v2 operations
    - Verify CPU assignment, memory node configuration
    - Test task migration between cpusets
@@ -316,7 +319,7 @@ self.assertRaises(Exception, fn) # fn() raises Exception
 
 ## Expected Output
 
-### Non-Root Tests Only (29 tests)
+### Non-Root Tests Only (37 tests)
 
 Running without sudo will run only the non-root tests:
 
@@ -349,27 +352,27 @@ test_numa_node_int (test_cpuset.TestNumaDetection) ... ok
 ... (most cpuset tests skipped: "Requires root permissions")
 
 ----------------------------------------------------------------------
-Ran 29 tests in 0.XXXs
+Ran 37 tests in 0.XXXs
 
-OK (skipped=42)
+OK (skipped=54)
 ```
 
-### All Tests Including Root-Required (71 tests)
+### All Tests Including Root-Required (91 tests)
 
-Running with sudo will run all 71 tests:
+Running with sudo will run all 91 tests:
 
 ```bash
 $ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
-... (29 non-root tests as above)
+... (37 non-root tests as above)
 test_initialization (test_cpuset.TestCpusetsInit) ... ok
 test_cpuset_path (test_cpuset.TestCpusetsInit) ... ok
-... (27 cpuset module tests)
+... (25 cpuset module tests)
 test_first_name_is_tuna0 (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
 test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
-... (20 cpuset CLI tests)
+... (28 cpuset CLI tests)
 
 ----------------------------------------------------------------------
-Ran 71 tests in X.XXXs
+Ran 91 tests in X.XXXs
 
 OK
 ```
@@ -378,13 +381,13 @@ OK
 
 The test suite includes:
 
-### Unit Tests (29 tests - no root required)
+### Unit Tests (37 tests - no root required)
 - **Converter tests**: Pure logic testing with mocks
 - **EPERM tests**: Error handling verification
 - **CpusetsInit tests**: System capability detection (read-only)
 - **NUMA detection tests**: NUMA topology discovery and memory node assignment (read-only)
 
-### Integration Tests (42 tests - require root)
+### Integration Tests (54 tests - require root)
 - **Cpuset module tests**: Test interaction with cgroup v2 subsystem
 - **Cpuset CLI tests**: Test command-line interface integration
 
@@ -397,7 +400,7 @@ Future test categories might include:
 
 ### Non-Root Tests (Recommended for CI)
 
-The non-root tests (29 tests) are designed to run in CI/CD environments:
+The non-root tests (37 tests) are designed to run in CI/CD environments:
 - Run without root privileges
 - No special system configuration required
 - Exit code 0 on success, non-zero on failure
@@ -411,7 +414,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ### Root-Required Tests (Optional for CI)
 
-The cpuset tests (42 tests) can run in CI with special setup:
+The cpuset tests (54 tests) can run in CI with special setup:
 - Requires root access or privileged containers
 - Requires cgroup v2 support
 - May need dedicated test runners with appropriate permissions

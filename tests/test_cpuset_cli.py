@@ -8,6 +8,9 @@ Tests the command-line interface functions added to tuna-cmd.py:
 - cpuset create (with auto-naming, custom names, --isolated)
 - cpuset list (with --pattern, --verbose, --skip-empty)
 - cpuset destroy (single and pattern-based, with --skip-empty)
+- cpuset move (moving processes to cpusets)
+- cpuset show (detailed information about a specific cpuset)
+- cpuset status (system-wide overview of all cpusets)
 - get_next_tuna_cpuset_name() auto-naming logic
 
 All tests clean up created cpusets afterwards (even though tuna creates persistent cpusets).
@@ -38,6 +41,10 @@ cpuset_create = tuna_cmd.cpuset_create
 cpuset_list = tuna_cmd.cpuset_list
 cpuset_destroy = tuna_cmd.cpuset_destroy
 cpuset_move = tuna_cmd.cpuset_move
+cpuset_show = tuna_cmd.cpuset_show
+cpuset_status = tuna_cmd.cpuset_status
+get_cpuset_info = tuna_cmd.get_cpuset_info
+get_all_cpusets_info = tuna_cmd.get_all_cpusets_info
 
 
 @unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
@@ -477,6 +484,172 @@ class TestCpusetMoveCLI(unittest.TestCase):
         self.assertIn(str(current_pid), pids, "Normal process should be moved")
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestCpusetShowCLI(unittest.TestCase):
+    """Test 'tuna cpuset show' command"""
+
+    def setUp(self):
+        """Create test cpusets before each test"""
+        self.ci = cpuset.CpusetsInit()
+        # Clean up any existing test cpusets
+        try:
+            cpuset.cleanup_cpusets('test_show_*', force=True, recursive=True)
+        except:
+            pass
+
+    def tearDown(self):
+        """Clean up test cpusets after each test"""
+        try:
+            cpuset.cleanup_cpusets('test_show_*', force=True, recursive=True)
+        except:
+            pass
+
+    def test_show_basic_info(self):
+        """Test showing basic cpuset information"""
+        # Create a test cpuset
+        cs = cpuset.Cpuset('test_show_basic')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+
+        # Get info using the helper function
+        info = get_cpuset_info('test_show_basic')
+
+        self.assertEqual(info['name'], 'test_show_basic')
+        self.assertEqual(info['cpus'], '0-1')
+        self.assertEqual(info['mems'], '0')
+        self.assertIsNone(info['error'])
+
+    def test_show_nonexistent_cpuset(self):
+        """Test showing info for nonexistent cpuset"""
+        # Try to show a cpuset that doesn't exist
+        with self.assertRaises(SystemExit):
+            # Capture stdout to avoid cluttering test output
+            import io
+            import contextlib
+            f = io.StringIO()
+            with contextlib.redirect_stderr(f):
+                cpuset_show('test_show_nonexistent', show_tasks=False)
+
+    def test_show_with_tasks(self):
+        """Test showing cpuset with tasks"""
+        # Create a test cpuset and add current process
+        cs = cpuset.Cpuset('test_show_tasks')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        cs.write_pid(os.getpid())
+
+        # Get info
+        info = get_cpuset_info('test_show_tasks')
+
+        self.assertGreater(info['task_count'], 0)
+        self.assertIn(str(os.getpid()), info['tasks'])
+
+    def test_get_cpuset_info_error_handling(self):
+        """Test get_cpuset_info with invalid cpuset"""
+        info = get_cpuset_info('nonexistent_cpuset')
+
+        self.assertIsNotNone(info['error'])
+        self.assertEqual(info['name'], 'nonexistent_cpuset')
+
+
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestCpusetStatusCLI(unittest.TestCase):
+    """Test 'tuna cpuset status' command"""
+
+    def setUp(self):
+        """Create test cpusets before each test"""
+        self.ci = cpuset.CpusetsInit()
+        # Clean up any existing test cpusets
+        try:
+            cpuset.cleanup_cpusets('test_status_*', force=True, recursive=True)
+        except:
+            pass
+
+    def tearDown(self):
+        """Clean up test cpusets after each test"""
+        try:
+            cpuset.cleanup_cpusets('test_status_*', force=True, recursive=True)
+        except:
+            pass
+
+    def test_status_with_multiple_cpusets(self):
+        """Test status showing multiple cpusets"""
+        # Create multiple test cpusets
+        cs1 = cpuset.Cpuset('test_status_1')
+        cs1.write_memnode('0')
+        cs1.assign_cpus('0-1')
+
+        cs2 = cpuset.Cpuset('test_status_2')
+        cs2.write_memnode('0')
+        cs2.assign_cpus('2-3')
+        cs2.set_cpu_exclusive()
+
+        # Get all cpusets info
+        infos = get_all_cpusets_info(pattern='test_status_*', recursive=False)
+
+        self.assertEqual(len(infos), 2)
+        names = [info['name'] for info in infos]
+        self.assertIn('test_status_1', names)
+        self.assertIn('test_status_2', names)
+
+    def test_status_with_pattern_filter(self):
+        """Test status with pattern filtering"""
+        # Create cpusets with different patterns
+        cs1 = cpuset.Cpuset('test_status_match')
+        cs1.write_memnode('0')
+        cs1.assign_cpus('0')
+
+        cs2 = cpuset.Cpuset('test_other_nomatch')
+        cs2.write_memnode('0')
+        cs2.assign_cpus('1')
+
+        # Get cpusets matching pattern
+        infos = get_all_cpusets_info(pattern='test_status_*', recursive=False)
+
+        self.assertEqual(len(infos), 1)
+        self.assertEqual(infos[0]['name'], 'test_status_match')
+
+        # Clean up the non-matching one manually
+        try:
+            cpuset.destroy_cpuset('test_other_nomatch', force=True)
+        except:
+            pass
+
+    def test_status_skip_empty(self):
+        """Test status with skip_empty option"""
+        # Create cpuset with CPUs
+        cs1 = cpuset.Cpuset('test_status_filled')
+        cs1.write_memnode('0')
+        cs1.assign_cpus('0-1')
+
+        # Create cpuset without CPUs
+        cs2 = cpuset.Cpuset('test_status_empty')
+        cs2.write_memnode('0')
+
+        # Get all (should include both)
+        all_infos = get_all_cpusets_info(pattern='test_status_*', skip_empty=False)
+        self.assertEqual(len(all_infos), 2)
+
+        # Get non-empty only
+        nonempty_infos = get_all_cpusets_info(pattern='test_status_*', skip_empty=True)
+        self.assertEqual(len(nonempty_infos), 1)
+        self.assertEqual(nonempty_infos[0]['name'], 'test_status_filled')
+
+    def test_status_shows_isolated(self):
+        """Test status correctly identifies isolated cpusets"""
+        # Create isolated cpuset
+        cs = cpuset.Cpuset('test_status_isolated')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        cs.set_cpu_exclusive()
+
+        info = get_cpuset_info('test_status_isolated')
+
+        self.assertEqual(info['partition'], 'isolated')
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -488,6 +661,8 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetListCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetDestroyCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetMoveCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestCpusetShowCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestCpusetStatusCLI))
 
     return suite
 
