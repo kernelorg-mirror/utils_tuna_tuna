@@ -12,7 +12,7 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 # Run all non-root tests only (37 tests)
 make tests
 
-# Run ALL tests (all 111 tests, requires sudo for root-required tests)
+# Run ALL tests (all 116 tests, requires sudo for root-required tests)
 make test-all
 
 # Run specific test module
@@ -37,7 +37,7 @@ make tests
 # or
 make unit-tests
 
-# Using make (ALL tests including root-required tests, 111 tests)
+# Using make (ALL tests including root-required tests, 116 tests)
 make test-all
 
 # Using the test runner directly (non-root tests only)
@@ -144,7 +144,7 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Validates smart NUMA-aware memory node assignment for cpusets
   - Run: `python3 -m unittest tests.test_cpuset.TestNumaDetection -v`
 
-#### Root-Required Tests (74 tests)
+#### Root-Required Tests (79 tests)
 
 - **test_process_blocklist.py** (2 tests) - Process blocklist root tests
   - Tests actual blocking of systemd from being moved to cpusets
@@ -162,7 +162,7 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Note: TestCpusetsInit (5 tests) and TestNumaDetection (6 tests) run without root, see non-root section
   - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 43 tests with root)
 
-- **test_cpuset_cli.py** (40 tests) - CLI command tests
+- **test_cpuset_cli.py** (45 tests) - CLI command tests
   - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
   - TestCpusetCreateCLI: Create command with auto/custom names, --isolated, and NUMA auto-detection/override
   - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
@@ -171,9 +171,10 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - TestCpusetShowCLI: Show command for detailed cpuset information
   - TestCpusetStatusCLI: Status command for system-wide cpuset overview
   - TestCpusetModifyCLI: Modify command with --add-cpus, --remove-cpus, --memory-nodes, --isolated/--no-isolated
+  - TestTunaMoveCpusetCLI: Integration of --cpuset with tuna move command (5 tests)
   - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
 
-**Total: 111 tests** (37 non-root + 74 root-required)
+**Total: 116 tests** (37 non-root + 79 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -213,7 +214,7 @@ These tests run without root privileges:
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
 
-#### Root-Required Tests (74 tests)
+#### Root-Required Tests (79 tests)
 
 These tests require root to create/manipulate cgroups:
 
@@ -356,12 +357,12 @@ test_numa_node_int (test_cpuset.TestNumaDetection) ... ok
 ----------------------------------------------------------------------
 Ran 37 tests in 0.XXXs
 
-OK (skipped=74)
+OK (skipped=79)
 ```
 
-### All Tests Including Root-Required (111 tests)
+### All Tests Including Root-Required (116 tests)
 
-Running with sudo will run all 111 tests:
+Running with sudo will run all 116 tests:
 
 ```bash
 $ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
@@ -371,10 +372,10 @@ test_cpuset_path (test_cpuset.TestCpusetsInit) ... ok
 ... (32 cpuset module tests)
 test_first_name_is_tuna0 (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
 test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
-... (38 cpuset CLI tests)
+... (43 cpuset CLI tests)
 
 ----------------------------------------------------------------------
-Ran 111 tests in X.XXXs
+Ran 116 tests in X.XXXs
 
 OK
 ```
@@ -389,7 +390,8 @@ The test suite includes:
 - **CpusetsInit tests**: System capability detection (read-only)
 - **NUMA detection tests**: NUMA topology discovery and memory node assignment (read-only)
 
-### Integration Tests (54 tests - require root)
+### Integration Tests (79 tests - require root)
+- **Process blocklist tests**: Test blocklist protection (2 root-required tests)
 - **Cpuset module tests**: Test interaction with cgroup v2 subsystem
 - **Cpuset CLI tests**: Test command-line interface integration
 

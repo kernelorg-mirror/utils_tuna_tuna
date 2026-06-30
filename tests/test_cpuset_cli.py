@@ -876,6 +876,136 @@ class TestCpusetModifyCLI(unittest.TestCase):
         self.assertTrue(result.stderr)  # Should have error output
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestTunaMoveCpusetCLI(unittest.TestCase):
+    """Test 'tuna move --cpuset' command (moves entities to cpusets)"""
+
+    def setUp(self):
+        """Create test cpusets"""
+        self.test_cpusets = []
+
+    def tearDown(self):
+        """Clean up test cpusets and move test process back to root"""
+        # Move current process back to root
+        try:
+            root = cpuset.CpusetsInit()
+            root.write_pid(os.getpid())
+        except:
+            pass
+
+        # Clean up cpusets
+        for cs_name in self.test_cpusets:
+            try:
+                cpuset.destroy_cpuset(cs_name, force=True)
+            except:
+                pass
+
+    def test_move_threads_to_cpuset(self):
+        """Test moving threads to cpuset using tuna move --cpuset"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_tuna_move')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_tuna_move')
+
+        # Move current process using tuna move --cpuset
+        current_pid = os.getpid()
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'move',
+            '--cpuset', 'test_tuna_move', '-t', str(current_pid)
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Moved 1 task(s)', result.stdout)
+
+        # Verify PID is in the cpuset
+        with open('/sys/fs/cgroup/test_tuna_move/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+    def test_move_threads_by_pattern_to_cpuset(self):
+        """Test moving threads by pattern to cpuset"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_tuna_move_pattern')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_tuna_move_pattern')
+
+        # Move current process (using PID as pattern)
+        current_pid = os.getpid()
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'move',
+            '--cpuset', 'test_tuna_move_pattern', '-t', str(current_pid)
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Moved', result.stdout)
+
+        # Verify it moved
+        with open('/sys/fs/cgroup/test_tuna_move_pattern/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+    def test_move_nonexistent_cpuset_error(self):
+        """Test error when moving to nonexistent cpuset"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'move',
+            '--cpuset', 'nonexistent_cpuset', '-t', '1'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('does not exist', result.stderr)
+
+    def test_move_blocklisted_process_to_cpuset(self):
+        """Test that blocklisted processes cannot be moved via tuna move --cpuset"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_blocklist_move')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_blocklist_move')
+
+        # Try to move PID 1 (systemd) - should be blocked
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'move',
+            '--cpuset', 'test_blocklist_move', '-t', '1'
+        ], capture_output=True, text=True)
+
+        # Should complete but with 0 successful moves
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('0 task(s)', result.stdout)
+
+        # Verify PID 1 is NOT in the cpuset
+        with open('/sys/fs/cgroup/test_blocklist_move/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertNotIn('1', pids)
+
+    def test_move_mixed_valid_and_invalid_pids(self):
+        """Test moving mix of valid and invalid PIDs"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_mixed_move')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_mixed_move')
+
+        # Move our PID (valid) and PID 999999 (likely invalid)
+        current_pid = os.getpid()
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'move',
+            '--cpuset', 'test_mixed_move', '-t', f'{current_pid},999999'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        # Should show some successes and some failures
+        self.assertIn('Moved', result.stdout)
+        self.assertIn('failed', result.stdout)
+
+        # Our PID should be in the cpuset
+        with open('/sys/fs/cgroup/test_mixed_move/cgroup.procs') as f:
+            pids = f.read().strip().split('\n')
+        self.assertIn(str(current_pid), pids)
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -890,6 +1020,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetShowCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetStatusCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetModifyCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestTunaMoveCpusetCLI))
 
     return suite
 
