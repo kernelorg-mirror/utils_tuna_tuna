@@ -264,6 +264,72 @@ class Cpuset:
         with open(path, 'r', encoding='utf-8') as f:
             return [line.strip() for line in f if line.strip()]
 
+    def get_cpus(self):
+        """
+        Get the current CPU assignment as a string
+        Returns string like "0-3" or "0,2,4-7" or empty string if none assigned
+        """
+        path = os.path.join(self._cpuset_path, "cpuset.cpus")
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read().strip()
+
+    def get_memnode(self):
+        """
+        Get the current memory node assignment as a string
+        Returns string like "0" or "0-1" or empty string if none assigned
+        """
+        path = os.path.join(self._cpuset_path, "cpuset.mems")
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read().strip()
+
+    def get_partition_type(self):
+        """
+        Get the current partition type
+        Returns 'isolated', 'member', or 'root' depending on cpuset.cpus.partition
+        Returns None if partition file doesn't exist
+        """
+        path = os.path.join(self._cpuset_path, "cpuset.cpus.partition")
+        if not os.path.exists(path):
+            return None
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read().strip()
+
+    def modify_cpus(self, add_cpus=None, remove_cpus=None):
+        """
+        Modify CPU assignment by adding and/or removing CPUs
+
+        Args:
+            add_cpus: List of CPU numbers to add (e.g., [4, 5, 6, 7])
+            remove_cpus: List of CPU numbers to remove (e.g., [0, 1])
+
+        Note: CPUs are added before removal. This is important when replacing CPUs
+        to avoid having zero CPUs assigned (which may cause errors).
+        """
+        from tuna import tuna
+
+        # Get current CPUs
+        current_cpus_str = self.get_cpus()
+        if current_cpus_str:
+            current_cpus = set(tuna.cpustring_to_list(current_cpus_str))
+        else:
+            current_cpus = set()
+
+        # Add new CPUs
+        if add_cpus:
+            current_cpus.update(add_cpus)
+
+        # Remove CPUs
+        if remove_cpus:
+            current_cpus.difference_update(remove_cpus)
+
+        # Convert back to string and assign
+        if current_cpus:
+            new_cpus_str = tuna.collapse_cpulist(sorted(current_cpus))
+            self.assign_cpus(new_cpus_str)
+        else:
+            # If no CPUs left, assign empty string
+            self.assign_cpus("")
+
 
 class CpusetsInit(Cpuset):
     """

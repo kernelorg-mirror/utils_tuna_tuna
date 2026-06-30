@@ -311,6 +311,19 @@ def gen_parser():
     cpuset_status.add_argument('--show-empty', action='store_true', help='Include cpusets with no CPUs assigned (default: skip empty)')
     cpuset_status.add_argument('--no-recursive', dest='recursive', action='store_false', default=True, help='Only show top-level cpusets')
 
+    # cpuset modify
+    cpuset_modify = cpuset_subparser.add_parser('modify', description='Modify an existing cpuset', help='Modify cpuset configuration')
+    cpuset_modify.add_argument('name', type=str, metavar='NAME', help='Cpuset name to modify')
+    cpuset_modify.add_argument('--add-cpus', dest='add_cpu_list', type=str, metavar='CPU-LIST',
+                                help='CPUs to add to the cpuset (e.g., 4-7 or 4,5,6,7)')
+    cpuset_modify.add_argument('--remove-cpus', dest='remove_cpu_list', type=str, metavar='CPU-LIST',
+                                help='CPUs to remove from the cpuset (e.g., 0-1 or 0,1)')
+    cpuset_modify.add_argument('-m', '--memory-nodes', type=str, metavar='MEM-NODES', dest='memory_nodes',
+                                help='Set memory nodes (e.g., "0" or "0-1")')
+    partition_group = cpuset_modify.add_mutually_exclusive_group()
+    partition_group.add_argument('--isolated', action='store_true', help='Set CPU partition to isolated')
+    partition_group.add_argument('--no-isolated', action='store_true', help='Set CPU partition to member (not isolated)')
+
     return parser
 
 
@@ -1410,6 +1423,79 @@ def cpuset_status(pattern, show_empty, recursive):
         print("  These critical system processes should not be in custom cpusets!", file=sys.stderr)
 
 
+def cpuset_modify(name, add_cpus, remove_cpus, memory_nodes, isolated, no_isolated):
+    """Handler for 'tuna cpuset modify' command.
+
+    Args:
+        name: Cpuset name to modify
+        add_cpus: List of CPU numbers to add (or None)
+        remove_cpus: List of CPU numbers to remove (or None)
+        memory_nodes: Memory nodes string to set (or None to keep current)
+        isolated: If True, set partition to isolated
+        no_isolated: If True, set partition to member
+    """
+    # Check cgroup v2 support
+    ci = cpuset.CpusetsInit()
+    if not ci.supported:
+        print("Error: cgroup v2 cpusets not supported on this system", file=sys.stderr)
+        sys.exit(1)
+
+    # Validate name
+    cpuset_path = os.path.join('/sys/fs/cgroup', name)
+    if not os.path.exists(cpuset_path):
+        print(f"Error: cpuset '{name}' does not exist", file=sys.stderr)
+        sys.exit(1)
+
+    # At least one modification must be specified
+    if not any([add_cpus, remove_cpus, memory_nodes is not None, isolated, no_isolated]):
+        print("Error: at least one modification option must be specified", file=sys.stderr)
+        print("  --add-cpus, --remove-cpus, --memory-nodes, --isolated, or --no-isolated", file=sys.stderr)
+        sys.exit(1)
+
+    # Can't specify both --isolated and --no-isolated
+    if isolated and no_isolated:
+        print("Error: --isolated and --no-isolated are mutually exclusive", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        # Create Cpuset object for existing cpuset
+        cs = cpuset.Cpuset(name, existing_ok=True)
+
+        changes = []
+
+        # Modify CPUs if requested
+        if add_cpus or remove_cpus:
+            old_cpus = cs.get_cpus()
+            cs.modify_cpus(add_cpus=add_cpus, remove_cpus=remove_cpus)
+            new_cpus = cs.get_cpus()
+            changes.append(f"CPUs: {old_cpus or '(none)'} → {new_cpus or '(none)'}")
+
+        # Modify memory nodes if requested
+        if memory_nodes is not None:
+            old_mems = cs.get_memnode()
+            cs.write_memnode(memory_nodes)
+            changes.append(f"Memory nodes: {old_mems or '(none)'} → {memory_nodes}")
+
+        # Modify partition type if requested
+        if isolated:
+            old_partition = cs.get_partition_type()
+            cs.set_cpu_exclusive()
+            changes.append(f"Partition: {old_partition} → isolated")
+        elif no_isolated:
+            old_partition = cs.get_partition_type()
+            cs.unset_cpu_exclusive()
+            changes.append(f"Partition: {old_partition} → member")
+
+        # Print summary of changes
+        print(f"Modified cpuset '{name}':")
+        for change in changes:
+            print(f"  {change}")
+
+    except (OSError, ValueError) as e:
+        print(f"Error modifying cpuset: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
 def main():
     i18n_init()
     parser = gen_parser()
@@ -1638,6 +1724,18 @@ def main():
 
         elif args.cpuset_command == 'status':
             cpuset_status(args.pattern, args.show_empty, args.recursive)
+
+        elif args.cpuset_command == 'modify':
+            # Parse CPU lists if provided
+            add_cpus = None
+            remove_cpus = None
+            if args.add_cpu_list:
+                add_cpus = tuna.cpustring_to_list(args.add_cpu_list)
+            if args.remove_cpu_list:
+                remove_cpus = tuna.cpustring_to_list(args.remove_cpu_list)
+
+            cpuset_modify(args.name, add_cpus, remove_cpus, args.memory_nodes,
+                         args.isolated, args.no_isolated)
 
 
 if __name__ == '__main__':
