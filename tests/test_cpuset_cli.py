@@ -19,6 +19,7 @@ All tests clean up created cpusets afterwards (even though tuna creates persiste
 import unittest
 import os
 import sys
+import subprocess
 from pathlib import Path
 
 # Add tuna to path if running from tests directory
@@ -650,6 +651,231 @@ class TestCpusetStatusCLI(unittest.TestCase):
         self.assertEqual(info['partition'], 'isolated')
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestCpusetModifyCLI(unittest.TestCase):
+    """Test 'tuna cpuset modify' command"""
+
+    def setUp(self):
+        """Create test cpusets"""
+        self.test_cpusets = []
+
+    def tearDown(self):
+        """Clean up test cpusets"""
+        for cs_name in self.test_cpusets:
+            try:
+                cpuset.destroy_cpuset(cs_name, force=True)
+            except:
+                pass
+
+    def test_modify_add_cpus(self):
+        """Test modifying cpuset by adding CPUs"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_add')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_modify_add')
+
+        # Call modify command
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_add', '--add-cpus', '2-3'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Modified cpuset', result.stdout)
+        self.assertIn('CPUs:', result.stdout)
+
+        # Verify CPUs were added
+        from tuna import tuna
+        cs_reload = cpuset.Cpuset('test_modify_add', existing_ok=True)
+        cpus_str = cs_reload.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertIn(0, cpu_list)
+        self.assertIn(1, cpu_list)
+        self.assertIn(2, cpu_list)
+        self.assertIn(3, cpu_list)
+
+    def test_modify_remove_cpus(self):
+        """Test modifying cpuset by removing CPUs"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_remove')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-3')
+        self.test_cpusets.append('test_modify_remove')
+
+        # Call modify command
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_remove', '--remove-cpus', '2-3'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Modified cpuset', result.stdout)
+
+        # Verify CPUs were removed
+        from tuna import tuna
+        cs_reload = cpuset.Cpuset('test_modify_remove', existing_ok=True)
+        cpus_str = cs_reload.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertIn(0, cpu_list)
+        self.assertIn(1, cpu_list)
+        self.assertNotIn(2, cpu_list)
+        self.assertNotIn(3, cpu_list)
+
+    def test_modify_add_and_remove_cpus(self):
+        """Test modifying cpuset by adding and removing CPUs simultaneously"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_both')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-3')
+        self.test_cpusets.append('test_modify_both')
+
+        # Call modify command
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_both', '--add-cpus', '4-5', '--remove-cpus', '0-1'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+
+        # Verify changes
+        from tuna import tuna
+        cs_reload = cpuset.Cpuset('test_modify_both', existing_ok=True)
+        cpus_str = cs_reload.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertNotIn(0, cpu_list)
+        self.assertNotIn(1, cpu_list)
+        self.assertIn(2, cpu_list)
+        self.assertIn(3, cpu_list)
+        self.assertIn(4, cpu_list)
+        self.assertIn(5, cpu_list)
+
+    def test_modify_memory_nodes(self):
+        """Test modifying memory nodes"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_mems')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_modify_mems')
+
+        # Call modify command
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_mems', '-m', '0'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Memory nodes:', result.stdout)
+
+    def test_modify_set_isolated(self):
+        """Test setting partition to isolated"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_isolated')
+        cs.write_memnode('0')
+        cs.assign_cpus('0')
+        self.test_cpusets.append('test_modify_isolated')
+
+        # Call modify command
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_isolated', '--isolated'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Partition:', result.stdout)
+        self.assertIn('isolated', result.stdout)
+
+    def test_modify_unset_isolated(self):
+        """Test setting partition to member (not isolated)"""
+        # Create test cpuset with isolated partition
+        cs = cpuset.Cpuset('test_modify_member')
+        cs.write_memnode('0')
+        cs.assign_cpus('0')
+        cs.set_cpu_exclusive()
+        self.test_cpusets.append('test_modify_member')
+
+        # Call modify command to unset isolated
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_member', '--no-isolated'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('Partition:', result.stdout)
+        self.assertIn('member', result.stdout)
+
+    def test_modify_multiple_changes(self):
+        """Test modifying multiple properties at once"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_multi')
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+        self.test_cpusets.append('test_modify_multi')
+
+        # Call modify command with multiple changes
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_multi',
+            '--add-cpus', '2-3',
+            '-m', '0',
+            '--isolated'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('CPUs:', result.stdout)
+        self.assertIn('Memory nodes:', result.stdout)
+        self.assertIn('Partition:', result.stdout)
+
+    def test_modify_nonexistent_cpuset_error(self):
+        """Test error when modifying nonexistent cpuset"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'nonexistent_cpuset', '--add-cpus', '0'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('does not exist', result.stderr)
+
+    def test_modify_no_options_error(self):
+        """Test error when no modification options specified"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_no_opts')
+        cs.write_memnode('0')
+        cs.assign_cpus('0')
+        self.test_cpusets.append('test_modify_no_opts')
+
+        # Call modify with no options
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_no_opts'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('at least one modification', result.stderr)
+
+    def test_modify_conflicting_partition_options_error(self):
+        """Test error when both --isolated and --no-isolated specified"""
+        # Create test cpuset
+        cs = cpuset.Cpuset('test_modify_conflict')
+        cs.write_memnode('0')
+        cs.assign_cpus('0')
+        self.test_cpusets.append('test_modify_conflict')
+
+        # This should be caught by argparse, not our code
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'cpuset', 'modify',
+            'test_modify_conflict', '--isolated', '--no-isolated'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        # argparse will complain about mutually exclusive group
+        self.assertTrue(result.stderr)  # Should have error output
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -663,6 +889,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetMoveCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetShowCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetStatusCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestCpusetModifyCLI))
 
     return suite
 

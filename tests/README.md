@@ -12,7 +12,7 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 # Run all non-root tests only (37 tests)
 make tests
 
-# Run ALL tests (all 91 tests, requires sudo for root-required tests)
+# Run ALL tests (all 111 tests, requires sudo for root-required tests)
 make test-all
 
 # Run specific test module
@@ -37,7 +37,7 @@ make tests
 # or
 make unit-tests
 
-# Using make (ALL tests including root-required tests, 91 tests)
+# Using make (ALL tests including root-required tests, 111 tests)
 make test-all
 
 # Using the test runner directly (non-root tests only)
@@ -144,25 +144,25 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Validates smart NUMA-aware memory node assignment for cpusets
   - Run: `python3 -m unittest tests.test_cpuset.TestNumaDetection -v`
 
-#### Root-Required Tests (54 tests)
+#### Root-Required Tests (74 tests)
 
 - **test_process_blocklist.py** (2 tests) - Process blocklist root tests
   - Tests actual blocking of systemd from being moved to cpusets
   - Verifies normal processes can still be moved
   - Run: `sudo python3 -m unittest tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_blocks_systemd tests.test_process_blocklist.TestProcessBlocklist.test_write_pid_allows_normal_process -v`
 
-- **test_cpuset.py** (25 tests) - Core cpuset module tests
+- **test_cpuset.py** (32 tests) - Core cpuset module tests
   - TestCpusetCreation: Creating and destroying cpusets
-  - TestCpusetConfiguration: CPU/memory assignment
+  - TestCpusetConfiguration: CPU/memory assignment, including modify_cpus() with add/remove operations
   - TestContextManager: auto_destroy behavior with context managers
   - TestProcessMovement: write_pid() functionality
   - TestTaskMigration: Process migration between cpusets
   - TestDiscoveryFunctions: list_cpusets() with patterns and recursion
   - TestCleanupFunctions: destroy_cpuset() and cleanup_cpusets()
   - Note: TestCpusetsInit (5 tests) and TestNumaDetection (6 tests) run without root, see non-root section
-  - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 36 tests with root)
+  - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 43 tests with root)
 
-- **test_cpuset_cli.py** (30 tests) - CLI command tests
+- **test_cpuset_cli.py** (40 tests) - CLI command tests
   - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
   - TestCpusetCreateCLI: Create command with auto/custom names, --isolated, and NUMA auto-detection/override
   - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
@@ -170,9 +170,10 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - TestCpusetMoveCLI: Move command with --pids, --threads, error handling, blocklist protection
   - TestCpusetShowCLI: Show command for detailed cpuset information
   - TestCpusetStatusCLI: Status command for system-wide cpuset overview
+  - TestCpusetModifyCLI: Modify command with --add-cpus, --remove-cpus, --memory-nodes, --isolated/--no-isolated
   - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
 
-**Total: 91 tests** (37 non-root + 54 root-required)
+**Total: 111 tests** (37 non-root + 74 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -212,22 +213,23 @@ These tests run without root privileges:
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
 
-#### Root-Required Tests (54 tests)
+#### Root-Required Tests (74 tests)
 
 These tests require root to create/manipulate cgroups:
 
-1. **Cpuset module tests** (25 tests) create actual cgroups in /sys/fs/cgroup
+1. **Cpuset module tests** (32 tests) create actual cgroups in /sys/fs/cgroup
    - Test real cgroup v2 operations
-   - Verify CPU assignment, memory node configuration
+   - Verify CPU assignment, memory node configuration, and CPU modification (add/remove)
    - Test task migration between cpusets
    - All tests clean up created cpusets in tearDown()
 
-2. **Cpuset CLI tests** (20 tests) test command-line interface functions
-   - Test cpuset create/list/destroy/move commands
+2. **Cpuset CLI tests** (40 tests) test command-line interface functions
+   - Test cpuset create/list/destroy/move/show/status/modify commands
    - Verify auto-naming logic (tuna0, tuna1, etc.)
    - Test NUMA-aware memory node auto-detection and manual override
    - Test pattern matching and safety features
    - Test process migration with --pids and --threads
+   - Test cpuset modification with --add-cpus, --remove-cpus, --memory-nodes, --isolated
    - All tests clean up created cpusets afterwards
 
 **Why root is required:**
@@ -354,25 +356,25 @@ test_numa_node_int (test_cpuset.TestNumaDetection) ... ok
 ----------------------------------------------------------------------
 Ran 37 tests in 0.XXXs
 
-OK (skipped=54)
+OK (skipped=74)
 ```
 
-### All Tests Including Root-Required (91 tests)
+### All Tests Including Root-Required (111 tests)
 
-Running with sudo will run all 91 tests:
+Running with sudo will run all 111 tests:
 
 ```bash
 $ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
 ... (37 non-root tests as above)
 test_initialization (test_cpuset.TestCpusetsInit) ... ok
 test_cpuset_path (test_cpuset.TestCpusetsInit) ... ok
-... (25 cpuset module tests)
+... (32 cpuset module tests)
 test_first_name_is_tuna0 (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
 test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
-... (28 cpuset CLI tests)
+... (38 cpuset CLI tests)
 
 ----------------------------------------------------------------------
-Ran 91 tests in X.XXXs
+Ran 111 tests in X.XXXs
 
 OK
 ```
@@ -414,7 +416,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ### Root-Required Tests (Optional for CI)
 
-The cpuset tests (54 tests) can run in CI with special setup:
+The cpuset tests (74 tests) can run in CI with special setup:
 - Requires root access or privileged containers
 - Requires cgroup v2 support
 - May need dedicated test runners with appropriate permissions

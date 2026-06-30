@@ -268,6 +268,129 @@ class TestCpusetConfiguration(unittest.TestCase):
             self.assertIn(partition, ['isolated', 'root', 'member'],
                          f"Unexpected partition state: {partition}")
 
+    def test_get_cpus(self):
+        """Test getting current CPU assignment"""
+        cs = cpuset.Cpuset('test_get_cpus')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+
+        # Get CPUs using new method
+        cpus = cs.get_cpus()
+
+        # Should return a non-empty string with '0' and '1'
+        self.assertIsInstance(cpus, str)
+        self.assertTrue(cpus)
+        self.assertIn('0', cpus)
+        self.assertIn('1', cpus)
+
+    def test_get_memnode(self):
+        """Test getting current memory node assignment"""
+        cs = cpuset.Cpuset('test_get_memnode')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+
+        # Get memory node using new method
+        mems = cs.get_memnode()
+
+        self.assertEqual(mems, '0')
+
+    def test_get_partition_type(self):
+        """Test getting current partition type"""
+        cs = cpuset.Cpuset('test_get_partition')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0')
+
+        # Get partition type
+        partition = cs.get_partition_type()
+
+        # Should be 'member', 'isolated', 'root', or None
+        self.assertIn(partition, ['member', 'isolated', 'root', None])
+
+    def test_modify_cpus_add(self):
+        """Test adding CPUs to a cpuset"""
+        cs = cpuset.Cpuset('test_modify_add')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+
+        # Add CPUs 2-3
+        cs.modify_cpus(add_cpus=[2, 3])
+
+        # Check result
+        from tuna import tuna
+        cpus_str = cs.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertIn(0, cpu_list)
+        self.assertIn(1, cpu_list)
+        self.assertIn(2, cpu_list)
+        self.assertIn(3, cpu_list)
+
+    def test_modify_cpus_remove(self):
+        """Test removing CPUs from a cpuset"""
+        cs = cpuset.Cpuset('test_modify_remove')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0-3')
+
+        # Remove CPUs 2-3
+        cs.modify_cpus(remove_cpus=[2, 3])
+
+        # Check result
+        from tuna import tuna
+        cpus_str = cs.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertIn(0, cpu_list)
+        self.assertIn(1, cpu_list)
+        self.assertNotIn(2, cpu_list)
+        self.assertNotIn(3, cpu_list)
+
+    def test_modify_cpus_add_and_remove(self):
+        """Test adding and removing CPUs in a single operation"""
+        cs = cpuset.Cpuset('test_modify_both')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0-3')
+
+        # Remove 0-1, add 4-5
+        cs.modify_cpus(add_cpus=[4, 5], remove_cpus=[0, 1])
+
+        # Check result
+        from tuna import tuna
+        cpus_str = cs.get_cpus()
+        cpu_list = tuna.expand_cpulist(cpus_str)
+
+        self.assertNotIn(0, cpu_list)
+        self.assertNotIn(1, cpu_list)
+        self.assertIn(2, cpu_list)
+        self.assertIn(3, cpu_list)
+        self.assertIn(4, cpu_list)
+        self.assertIn(5, cpu_list)
+
+    def test_modify_cpus_empty_result(self):
+        """Test that modify_cpus can result in empty CPU set"""
+        cs = cpuset.Cpuset('test_modify_empty')
+        self.test_cpusets.append(cs)
+
+        cs.write_memnode('0')
+        cs.assign_cpus('0-1')
+
+        # Remove all CPUs
+        cs.modify_cpus(remove_cpus=[0, 1])
+
+        # Check result should be empty
+        cpus_str = cs.get_cpus()
+        self.assertEqual(cpus_str, '')
+
 
 @unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
 @unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
