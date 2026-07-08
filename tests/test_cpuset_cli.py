@@ -1006,6 +1006,195 @@ class TestTunaMoveCpusetCLI(unittest.TestCase):
         self.assertIn(str(current_pid), pids)
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestTunaIsolateCpusetCLI(unittest.TestCase):
+    """Test 'tuna isolate --cpuset' command (cpuset-based CPU isolation)"""
+
+    def setUp(self):
+        """Clean up any test cpusets before each test"""
+        self.test_cpusets = []
+        # Clean up any existing test cpusets
+        try:
+            cpuset.cleanup_cpusets('tuna_*', force=True, recursive=False)
+            cpuset.cleanup_cpusets('my_*', force=True, recursive=False)
+        except:
+            pass
+
+    def tearDown(self):
+        """Clean up test cpusets after each test"""
+        # Clean up by pattern (catches both named and default cpusets)
+        try:
+            cpuset.cleanup_cpusets('tuna_*', force=True, recursive=False)
+            cpuset.cleanup_cpusets('my_*', force=True, recursive=False)
+        except:
+            pass
+
+    def test_isolate_simple_cpuset_default_name(self):
+        """Test simple isolated cpuset with default name"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, f"Command failed: {result.stderr}")
+        self.assertIn('tuna_isolated', result.stdout)
+
+        # Verify cpuset exists and has correct properties
+        cpuset_path = '/sys/fs/cgroup/tuna_isolated'
+        self.assertTrue(os.path.exists(cpuset_path))
+
+        with open(f'{cpuset_path}/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('0', cpus)
+            self.assertIn('1', cpus)
+
+        with open(f'{cpuset_path}/cpuset.cpus.partition') as f:
+            partition = f.read().strip()
+            self.assertEqual(partition, 'isolated')
+
+        # Verify it's empty (no tasks)
+        with open(f'{cpuset_path}/cgroup.procs') as f:
+            tasks = f.read().strip()
+            self.assertEqual(tasks, '', 'Isolated cpuset should be empty')
+
+    def test_isolate_custom_isolated_name(self):
+        """Test isolated cpuset with custom name"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset', 'my_rt'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, f"Command failed: {result.stderr}")
+        self.assertIn('my_rt', result.stdout)
+
+        # Verify cpuset exists
+        cpuset_path = '/sys/fs/cgroup/my_rt'
+        self.assertTrue(os.path.exists(cpuset_path))
+
+        with open(f'{cpuset_path}/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('0', cpus)
+
+        with open(f'{cpuset_path}/cpuset.cpus.partition') as f:
+            partition = f.read().strip()
+            self.assertEqual(partition, 'isolated')
+
+    def test_isolate_with_housekeeping_default_names(self):
+        """Test isolated + housekeeping cpusets with default names"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset', '--cpuset-housekeeping', '2-3'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, f"Command failed: {result.stderr}")
+        self.assertIn('tuna_isolated', result.stdout)
+        self.assertIn('tuna_housekeeping', result.stdout)
+
+        # Verify isolated cpuset
+        isolated_path = '/sys/fs/cgroup/tuna_isolated'
+        self.assertTrue(os.path.exists(isolated_path))
+
+        with open(f'{isolated_path}/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('0', cpus)
+
+        with open(f'{isolated_path}/cpuset.cpus.partition') as f:
+            partition = f.read().strip()
+            self.assertEqual(partition, 'isolated')
+
+        # Verify housekeeping cpuset
+        hk_path = '/sys/fs/cgroup/tuna_housekeeping'
+        self.assertTrue(os.path.exists(hk_path))
+
+        with open(f'{hk_path}/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('2', cpus)
+            self.assertIn('3', cpus)
+
+        with open(f'{hk_path}/cpuset.cpus.partition') as f:
+            partition = f.read().strip()
+            self.assertEqual(partition, 'isolated')
+
+        # Verify processes were migrated to housekeeping
+        with open(f'{hk_path}/cgroup.procs') as f:
+            tasks = f.read().strip().split('\n')
+            # Should have tasks migrated (at least some)
+            self.assertGreater(len(tasks), 0, 'Housekeeping cpuset should have migrated tasks')
+            # Filter out empty strings
+            tasks = [t for t in tasks if t]
+            self.assertGreater(len(tasks), 0)
+
+    def test_isolate_custom_names_both_cpusets(self):
+        """Test isolated + housekeeping with custom names for both"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset', 'my_rt',
+            '--cpuset-housekeeping', 'my_hk', '2-3'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, f"Command failed: {result.stderr}")
+        self.assertIn('my_rt', result.stdout)
+        self.assertIn('my_hk', result.stdout)
+
+        # Verify both cpusets exist
+        self.assertTrue(os.path.exists('/sys/fs/cgroup/my_rt'))
+        self.assertTrue(os.path.exists('/sys/fs/cgroup/my_hk'))
+
+        # Verify my_rt has correct CPUs
+        with open('/sys/fs/cgroup/my_rt/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('0', cpus)
+
+        # Verify my_hk has correct CPUs
+        with open('/sys/fs/cgroup/my_hk/cpuset.cpus') as f:
+            cpus = f.read().strip()
+            self.assertIn('2', cpus)
+            self.assertIn('3', cpus)
+
+        # Both should be isolated partitions
+        with open('/sys/fs/cgroup/my_rt/cpuset.cpus.partition') as f:
+            self.assertEqual(f.read().strip(), 'isolated')
+
+        with open('/sys/fs/cgroup/my_hk/cpuset.cpus.partition') as f:
+            self.assertEqual(f.read().strip(), 'isolated')
+
+    def test_isolate_housekeeping_without_cpuset_error(self):
+        """Test error when using --cpuset-housekeeping without --cpuset"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset-housekeeping', '2-3'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('requires --cpuset', result.stderr)
+
+    def test_isolate_housekeeping_wrong_arg_count_error(self):
+        """Test error when --cpuset-housekeeping has wrong number of arguments"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset',
+            '--cpuset-housekeeping', 'foo', 'bar', 'baz'
+        ], capture_output=True, text=True)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('1 or 2 arguments', result.stderr)
+
+    def test_isolate_traditional_without_cpuset(self):
+        """Test traditional isolate without --cpuset (backward compatibility)"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1'
+        ], capture_output=True, text=True)
+
+        # Should succeed
+        self.assertEqual(result.returncode, 0)
+
+        # Verify no cpusets were created
+        self.assertFalse(os.path.exists('/sys/fs/cgroup/tuna_isolated'))
+        self.assertFalse(os.path.exists('/sys/fs/cgroup/tuna_housekeeping'))
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -1021,6 +1210,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetStatusCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetModifyCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestTunaMoveCpusetCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestTunaIsolateCpusetCLI))
 
     return suite
 

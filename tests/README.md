@@ -62,12 +62,14 @@ make test-converters
 # Using make (root-required tests)
 make test-cpuset
 make test-cpuset-cli
+make test-isolate-cpuset
 
 # Or using Python unittest directly
 python3 -m unittest tests.test_eperm_handling -v
 python3 -m unittest tests.test_converters -v
 sudo python3 -m unittest tests.test_cpuset -v
 sudo python3 -m unittest tests.test_cpuset_cli -v
+sudo python3 -m unittest tests.test_cpuset_cli.TestTunaIsolateCpusetCLI -v
 ```
 
 ### Specific Test Class
@@ -82,6 +84,7 @@ python3 -m unittest tests.test_converters.TestIrqstringToList -v
 # Root-required tests
 sudo python3 -m unittest tests.test_cpuset.TestCpusetCreation -v
 sudo python3 -m unittest tests.test_cpuset_cli.TestCpusetCreateCLI -v
+sudo python3 -m unittest tests.test_cpuset_cli.TestTunaIsolateCpusetCLI -v
 ```
 
 ### Specific Test Method
@@ -96,6 +99,7 @@ python3 -m unittest tests.test_converters.TestThreadstringToList.test_pattern_wi
 # Root-required tests
 sudo python3 -m unittest tests.test_cpuset.TestCpusetCreation.test_create_cpuset -v
 sudo python3 -m unittest tests.test_cpuset_cli.TestCpusetCreateCLI.test_create_with_auto_naming -v
+sudo python3 -m unittest tests.test_cpuset_cli.TestTunaIsolateCpusetCLI.test_isolate_with_housekeeping_default_names -v
 ```
 
 ## Test Organization
@@ -172,9 +176,13 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - TestCpusetStatusCLI: Status command for system-wide cpuset overview
   - TestCpusetModifyCLI: Modify command with --add-cpus, --remove-cpus, --memory-nodes, --isolated/--no-isolated
   - TestTunaMoveCpusetCLI: Integration of --cpuset with tuna move command (5 tests)
+  - TestTunaIsolateCpusetCLI: Integration of --cpuset with tuna isolate command (8 tests)
+    - Tests cpuset-based CPU isolation with isolated and housekeeping cpusets
+    - Verifies partition types, CPU assignments, and process migration
+    - Tests error handling and backward compatibility
   - Run: `sudo python3 -m unittest tests.test_cpuset_cli -v`
 
-**Total: 116 tests** (37 non-root + 79 root-required)
+**Total: 124 tests** (37 non-root + 87 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -214,7 +222,7 @@ These tests run without root privileges:
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
 
-#### Root-Required Tests (79 tests)
+#### Root-Required Tests (87 tests)
 
 These tests require root to create/manipulate cgroups:
 
@@ -224,13 +232,15 @@ These tests require root to create/manipulate cgroups:
    - Test task migration between cpusets
    - All tests clean up created cpusets in tearDown()
 
-2. **Cpuset CLI tests** (40 tests) test command-line interface functions
+2. **Cpuset CLI tests** (48 tests) test command-line interface functions
    - Test cpuset create/list/destroy/move/show/status/modify commands
    - Verify auto-naming logic (tuna0, tuna1, etc.)
    - Test NUMA-aware memory node auto-detection and manual override
    - Test pattern matching and safety features
    - Test process migration with --pids and --threads
    - Test cpuset modification with --add-cpus, --remove-cpus, --memory-nodes, --isolated
+   - Test tuna move --cpuset integration (5 tests)
+   - Test tuna isolate --cpuset integration (8 tests) - cpuset-based CPU isolation
    - All tests clean up created cpusets afterwards
 
 **Why root is required:**

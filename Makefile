@@ -21,7 +21,7 @@ cleanlogs:
 .PHONY: clean
 clean: pyclean
 
-.PHONY: tests unit-tests test-eperm test-converters test-cpuset test-cpuset-cli test-all
+.PHONY: tests unit-tests test-eperm test-converters test-cpuset test-cpuset-cli test-isolate-cpuset test-all
 tests: unit-tests
 
 unit-tests:
@@ -38,5 +38,8 @@ test-cpuset:
 
 test-cpuset-cli:
 	@sudo python3 -m unittest tests.test_cpuset_cli -v
+
+test-isolate-cpuset:
+	@sudo python3 -m unittest tests.test_cpuset_cli.TestTunaIsolateCpusetCLI -v
 
 test-all: test-eperm test-converters test-cpuset test-cpuset-cli
