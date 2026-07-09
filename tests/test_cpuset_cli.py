@@ -1195,6 +1195,104 @@ class TestTunaIsolateCpusetCLI(unittest.TestCase):
         self.assertFalse(os.path.exists('/sys/fs/cgroup/tuna_housekeeping'))
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Requires root permissions")
+@unittest.skipUnless(cpuset.CpusetsInit().supported, "Requires cgroup v2 support")
+class TestTunaRunCpusetCLI(unittest.TestCase):
+    """Test tuna run --cpuset command"""
+
+    def setUp(self):
+        """Clean up before each test"""
+        self.test_cpuset = 'test_run_cpuset'
+        try:
+            cpuset.destroy_cpuset(self.test_cpuset, force=True)
+        except:
+            pass
+
+    def tearDown(self):
+        """Clean up after each test"""
+        try:
+            cpuset.destroy_cpuset(self.test_cpuset, force=True)
+        except:
+            pass
+
+    def test_run_with_cpuset_basic(self):
+        """Test running a command in a cpuset"""
+        # Create test cpuset
+        cs = cpuset.Cpuset(self.test_cpuset)
+        cs.assign_cpus('0-1')
+        cs.write_memnode('0')
+
+        # Run a simple command in the cpuset
+        result = subprocess.run(
+            [sys.executable, 'tuna-cmd.py', 'run', '--cpuset', self.test_cpuset, 'echo hello'],
+            capture_output=True,
+            text=True
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('hello', result.stdout)
+
+    def test_run_with_cpuset_and_priority(self):
+        """Test running a command with both cpuset and priority"""
+        # Create test cpuset
+        cs = cpuset.Cpuset(self.test_cpuset)
+        cs.assign_cpus('0-1')
+        cs.write_memnode('0')
+
+        # Run command with priority
+        result = subprocess.run(
+            [sys.executable, 'tuna-cmd.py', 'run', '--cpuset', self.test_cpuset,
+             '-p', 'FIFO:50', 'echo priority test'],
+            capture_output=True,
+            text=True
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('priority test', result.stdout)
+
+    def test_run_with_nonexistent_cpuset(self):
+        """Test error handling for non-existent cpuset"""
+        result = subprocess.run(
+            [sys.executable, 'tuna-cmd.py', 'run', '--cpuset', 'nonexistent_cpuset', 'echo test'],
+            capture_output=True,
+            text=True
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('does not exist', result.stderr)
+
+    def test_run_cpuset_mutually_exclusive_with_cpus(self):
+        """Test that --cpuset and -c are mutually exclusive"""
+        # Create test cpuset
+        cs = cpuset.Cpuset(self.test_cpuset)
+        cs.assign_cpus('0-1')
+        cs.write_memnode('0')
+
+        # Try to use both --cpuset and -c
+        result = subprocess.run(
+            [sys.executable, 'tuna-cmd.py', 'run', '--cpuset', self.test_cpuset,
+             '-c', '0-1', 'echo test'],
+            capture_output=True,
+            text=True
+        )
+
+        # Should fail with error about mutually exclusive arguments
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('not allowed with argument', result.stderr)
+
+    def test_run_help_shows_cpuset_option(self):
+        """Test that --cpuset option appears in help"""
+        result = subprocess.run(
+            [sys.executable, 'tuna-cmd.py', 'run', '--help'],
+            capture_output=True,
+            text=True
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('--cpuset', result.stdout)
+        self.assertIn('Run process in specified cpuset', result.stdout)
+
+
 def suite():
     """Create test suite"""
     loader = unittest.TestLoader()
@@ -1211,6 +1309,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestCpusetModifyCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestTunaMoveCpusetCLI))
     suite.addTests(loader.loadTestsFromTestCase(TestTunaIsolateCpusetCLI))
+    suite.addTests(loader.loadTestsFromTestCase(TestTunaRunCpusetCLI))
 
     return suite
 
