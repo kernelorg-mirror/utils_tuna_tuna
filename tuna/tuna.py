@@ -6,6 +6,7 @@ import copy
 import errno
 import os
 import re
+import signal
 import sys
 import shlex
 import fnmatch
@@ -708,7 +709,7 @@ def get_kthread_sched_tunings(proc=None):
 
     return kthreads
 
-def run_command(cmd, policy, rtprio, cpu_list, background):
+def run_command(cmd, policy, rtprio, cpu_list, background, cpuset_name=None):
     newpid = os.fork()
     if newpid == 0:
         cmd_list = shlex.split(cmd)
@@ -732,6 +733,31 @@ def run_command(cmd, policy, rtprio, cpu_list, background):
             print(f"tuna: {err}")
             sys.exit(2)
     else:
+        # If cpuset mode, move the child process to the cpuset
+        if cpuset_name:
+            from tuna import cpuset
+            try:
+                cs = cpuset.Cpuset(cpuset_name, existing_ok=True)
+                if not cs.write_pid(newpid):
+                    # Check if process still exists - if it exited quickly, that's okay
+                    try:
+                        os.kill(newpid, 0)  # Signal 0 just checks if process exists
+                        # Process still exists but couldn't be moved to cpuset - this is an error
+                        print(f"tuna: failed to move process {newpid} to cpuset '{cpuset_name}'", file=sys.stderr)
+                        os.kill(newpid, signal.SIGTERM)
+                        sys.exit(1)
+                    except OSError:
+                        # Process already exited - that's okay, it just ran quickly
+                        pass
+            except (OSError, ValueError) as e:
+                print(f"tuna: error accessing cpuset '{cpuset_name}': {e}", file=sys.stderr)
+                # Try to kill the child process if it still exists
+                try:
+                    os.kill(newpid, signal.SIGTERM)
+                except OSError:
+                    pass
+                sys.exit(1)
+
         if not background:
             os.waitpid(newpid, 0)
 

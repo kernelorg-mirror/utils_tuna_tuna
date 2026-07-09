@@ -221,6 +221,7 @@ def gen_parser():
     run_group.add_argument('-c', '--cpus', **MODS['cpus'])
     run_group.add_argument('-S', '--sockets', **MODS['sockets'])
     run_group.add_argument('-N', '--nohz_full', **MODS['nohz_full'])
+    run_group.add_argument('--cpuset', type=str, metavar='CPUSET-NAME', help='Run process in specified cpuset (cgroup v2) instead of setting CPU affinity')
     run.add_argument('-p', '--priority', **MODS['priority'])
     run.add_argument('-b', '--background', **MODS['background'])
 
@@ -1659,7 +1660,7 @@ def main():
                         print(f"[ERROR] Invalid RT priority: {rtprio}. RT priorities must be 1-99", file=sys.stderr)
                         sys.exit(2)
                 # If only priority specified (no policy), assume RT and validate
-                elif policy is None and rtprio != 0:
+                elif policy is None and rtprio is not None and rtprio != 0:
                     if rtprio < 1 or rtprio > 99:
                         print(f"[ERROR] Invalid RT priority: {rtprio}. RT priorities must be 1-99", file=sys.stderr)
                         sys.exit(2)
@@ -1738,8 +1739,17 @@ def main():
                 sys.exit(1)
 
     elif args.command in ['run', 'r']:
+        # Check if using cpuset mode
+        cpuset_name = None
+        if hasattr(args, 'cpuset') and args.cpuset:
+            # Verify cpuset exists
+            cpuset_path = os.path.join('/sys/fs/cgroup', args.cpuset)
+            if not os.path.exists(cpuset_path):
+                print(f"Error: cpuset '{args.cpuset}' does not exist", file=sys.stderr)
+                sys.exit(1)
+            cpuset_name = args.cpuset
 
-        tuna.run_command(args.run_command, args.priority[0], args.priority[1], args.cpu_list, args.background)
+        tuna.run_command(args.run_command, args.priority[0], args.priority[1], args.cpu_list, args.background, cpuset_name)
 
     elif args.command in ['priority', 'p']:
 
