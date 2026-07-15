@@ -167,10 +167,6 @@ def gen_parser():
                                     help="Set thread scheduler tunables: POLICY and RTPRIO")
     run = subparser.add_parser('run', description="Fork a new process and run the COMMAND",
                                 help="Fork a new process and run the COMMAND")
-    save = subparser.add_parser('save', description="Save kthreads sched tunables to FILENAME",
-                                help="Save kthreads sched tunables to FILENAME")
-    # apply = subparser.add_parser('apply', description="Apply changes described in profile",
-    #                             help="Apply changes described in profile")
     show_threads = subparser.add_parser('show_threads', description='Show thread list', help='Show thread list')
     show_irqs = subparser.add_parser('show_irqs', description='Show IRQ list', help='Show IRQ list')
     show_configs = subparser.add_parser('show_configs', description='List preloaded profiles', help='List preloaded profiles')
@@ -224,15 +220,6 @@ def gen_parser():
     run_group.add_argument('--cpuset', type=str, metavar='CPUSET-NAME', help='Run process in specified cpuset (cgroup v2) instead of setting CPU affinity')
     run.add_argument('-p', '--priority', **MODS['priority'])
     run.add_argument('-b', '--background', **MODS['background'])
-
-    save.add_argument('filename', **POS['filename'])
-    save_group = save.add_mutually_exclusive_group(required=False)
-    save_group.add_argument('-c', '--cpus', **MODS['cpus'])
-    save_group.add_argument('-S', '--sockets', **MODS['sockets'])
-    save_group.add_argument('-N', '--nohz_full', **MODS['nohz_full'])
-    save.add_argument('-t', '--threads', **MODS['threads'])
-
-    # apply.add_argument('profilename', **POS['profilename'])
 
     show_threads_group1 = show_threads.add_mutually_exclusive_group(required=False)
     show_threads_group1.add_argument('-c', '--cpus', **MODS['cpus'])
@@ -334,6 +321,18 @@ def gen_parser():
     partition_group.add_argument('--isolated', action='store_true', help='Set CPU partition to isolated')
     partition_group.add_argument('--no-isolated', action='store_true', help='Set CPU partition to member (not isolated)')
 
+    # cpuset save
+    cpuset_save = cpuset_subparser.add_parser('save', description='Save cpuset configuration to YAML profile', help='Save cpuset configuration')
+    cpuset_save.add_argument('filename', nargs='?', default='tuna-profile.yaml',
+                             help='Output YAML file (default: tuna-profile.yaml)')
+
+    # cpuset apply
+    cpuset_apply = cpuset_subparser.add_parser('apply', description='Apply cpuset configuration from YAML profile', help='Apply cpuset configuration')
+    cpuset_apply.add_argument('filename', nargs='?', default='tuna-profile.yaml',
+                              help='Input YAML file (default: tuna-profile.yaml)')
+    cpuset_apply.add_argument('-v', '--verbose', action='store_true',
+                              help='Print detailed progress messages')
+
     return parser
 
 
@@ -351,14 +350,55 @@ def thread_help(tid, ps):
     print(help)
 
 
-def save(cpu_list, thread_list, filename):
-    kthreads = tuna.get_kthread_sched_tunings()
-    for name in list(kthreads.keys()):
-        kt = kthreads[name]
-        if (cpu_list and not set(kt.affinity).intersection(set(cpu_list))) or \
-           (thread_list and kt.pid not in thread_list):
-            del kthreads[name]
-    tuna.generate_rtgroups(filename, kthreads, utils.get_nr_cpus())
+def save_cpusets_cmd(filename):
+    """Handler for 'tuna cpuset save' command - saves cpuset configuration to YAML.
+
+    Args:
+        filename: Output YAML file path
+    """
+    from tuna import profile
+
+    # Check cgroup v2 support
+    ci = cpuset.CpusetsInit()
+    if not ci.supported:
+        print("Error: cgroup v2 cpusets not supported on this system", file=sys.stderr)
+        sys.exit(1)
+
+    # Save cpusets using profile module (reuses get_all_cpusets_info)
+    num_saved = profile.save_cpusets(filename, get_all_cpusets_info)
+
+    if num_saved > 0:
+        print(f"Saved {num_saved} cpuset(s) to {filename}")
+    else:
+        print("No cpusets to save", file=sys.stderr)
+
+
+def apply_cpusets_cmd(filename, verbose=False):
+    """Handler for 'tuna cpuset apply' command - applies cpuset configuration from YAML.
+
+    Args:
+        filename: Input YAML file path
+        verbose: If True, print detailed progress messages
+    """
+    from tuna import profile
+
+    # Check cgroup v2 support
+    ci = cpuset.CpusetsInit()
+    if not ci.supported:
+        print("Error: cgroup v2 cpusets not supported on this system", file=sys.stderr)
+        sys.exit(1)
+
+    # Apply cpusets using profile module (passes cpuset module for code reuse)
+    num_applied, num_warnings, num_errors = profile.apply_cpusets(filename, cpuset, verbose)
+
+    # Print summary
+    if num_applied > 0:
+        print(f"Applied {num_applied} cpuset(s) from {filename}")
+    if num_warnings > 0:
+        print(f"Warnings: {num_warnings}", file=sys.stderr)
+    if num_errors > 0:
+        print(f"Errors: {num_errors}", file=sys.stderr)
+        sys.exit(1)
 
 
 def extract_cpuset_name(cgroup_path):
@@ -1814,9 +1854,6 @@ def main():
             if args.irq_list:
                 tuna.move_irqs_to_cpu(args.cpu_list, args.irq_list, spread=spread)
 
-    elif args.command in ['s', 'save']:
-        save(args.cpu_list, args.thread_list, args.filename)
-
     elif args.command in ['W', 'what_is']:
         if not ps:
             ps = procfs.pidstats()
@@ -1882,6 +1919,12 @@ def main():
 
             cpuset_modify(args.name, add_cpus, remove_cpus, args.memory_nodes,
                          args.isolated, args.no_isolated)
+
+        elif args.cpuset_command == 'save':
+            save_cpusets_cmd(args.filename)
+
+        elif args.cpuset_command == 'apply':
+            apply_cpusets_cmd(args.filename, args.verbose)
 
 
 if __name__ == '__main__':
