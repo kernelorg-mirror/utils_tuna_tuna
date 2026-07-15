@@ -112,7 +112,6 @@ class Config:
         if profile[1]:
             raise RuntimeError(
                 _("Can't activate tuna profile in tuned daemon\n%s" % profile[1]))
-            # return False - unreachable code here!
         if not os.path.exists(ldir):
             try:
                 os.stat(ldir)
@@ -150,7 +149,6 @@ class Config:
         return True
 
     def loadTuna(self, profileName):
-        print(f'profileName = {profileName}')   # REMOVE
         err = self.checkConfigFile(self.config['root'] + profileName)
         if err != '':
             raise RuntimeError(_("Config file contain errors: ") + _(err))

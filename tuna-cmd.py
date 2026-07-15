@@ -111,7 +111,6 @@ def gen_parser():
             "cpu_list": dict(metavar='CPU-LIST', type=tuna.cpustring_to_list, help="CPU-LIST affected by commands"),
             "thread_list": dict(metavar='THREAD-LIST', nargs='+', help="THREAD-LIST affected by commands"),
             "filename": dict(metavar='FILENAME', type=str, help="Save kthreads sched tunables to this file"),
-            "profilename": dict(type=str, help="Apply changes described in this file"),
             "run_command": dict(metavar='COMMAND', type=str, help="fork a new process and run the \"COMMAND\""),
             "priority": dict(type=tuna.get_policy_and_rtprio, metavar="POLICY:RTPRIO", help="Set thread scheduler tunables: POLICY and RTPRIO"),
           }
@@ -887,30 +886,6 @@ def i18n_init():
     gettext.install(app, localedir)
 
 
-def apply_config(filename):
-    from tuna.config import Config
-    config = Config()
-    if os.path.exists(filename):
-        config.config['root'] = os.getcwd() + "/"
-        filename = os.path.basename(filename)
-    else:
-        if not os.path.exists(config.config['root']+filename):
-            print(filename + _(" not found!"))
-            sys.exit(1)
-    if config.loadTuna(filename):
-        sys.exit(1)
-    ctrl = 0
-    values = {}
-    values['toapply'] = {}
-    for index in range(len(config.ctlParams)):
-        for opt in config.ctlParams[index]:
-            values['toapply'][ctrl] = {}
-            values['toapply'][ctrl]['label'] = opt
-            values['toapply'][ctrl]['value'] = config.ctlParams[index][opt]
-            ctrl = ctrl + 1
-    config.applyChanges(values)
-
-
 def list_config():
     from tuna.config import Config
     config = Config()
@@ -1660,9 +1635,6 @@ def main():
                     if rtprio < 1 or rtprio > 99:
                         print(f"[ERROR] Invalid RT priority: {rtprio}. RT priorities must be 1-99", file=sys.stderr)
                         sys.exit(2)
-
-    # if args.command in ['apply', 'a']:
-    #     apply_config(args.profilename)
 
     if args.command in ['include', 'I']:
         tuna.include_cpus(args.cpu_list, utils.get_nr_cpus())
