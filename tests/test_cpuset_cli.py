@@ -1018,6 +1018,7 @@ class TestTunaIsolateCpusetCLI(unittest.TestCase):
         try:
             cpuset.cleanup_cpusets('tuna_*', force=True, recursive=False)
             cpuset.cleanup_cpusets('my_*', force=True, recursive=False)
+            cpuset.cleanup_cpusets('test_*', force=True, recursive=False)
         except:
             pass
 
@@ -1027,6 +1028,7 @@ class TestTunaIsolateCpusetCLI(unittest.TestCase):
         try:
             cpuset.cleanup_cpusets('tuna_*', force=True, recursive=False)
             cpuset.cleanup_cpusets('my_*', force=True, recursive=False)
+            cpuset.cleanup_cpusets('test_*', force=True, recursive=False)
         except:
             pass
 
@@ -1114,7 +1116,7 @@ class TestTunaIsolateCpusetCLI(unittest.TestCase):
 
         with open(f'{hk_path}/cpuset.cpus.partition') as f:
             partition = f.read().strip()
-            self.assertEqual(partition, 'isolated')
+            self.assertEqual(partition, 'member')
 
         # Verify processes were migrated to housekeeping
         with open(f'{hk_path}/cgroup.procs') as f:
@@ -1152,11 +1154,35 @@ class TestTunaIsolateCpusetCLI(unittest.TestCase):
             self.assertIn('2', cpus)
             self.assertIn('3', cpus)
 
-        # Both should be isolated partitions
+        # Verify partition types: isolated cpuset should be 'isolated', housekeeping should be 'member'
         with open('/sys/fs/cgroup/my_rt/cpuset.cpus.partition') as f:
             self.assertEqual(f.read().strip(), 'isolated')
 
         with open('/sys/fs/cgroup/my_hk/cpuset.cpus.partition') as f:
+            self.assertEqual(f.read().strip(), 'member')
+
+    def test_isolate_housekeeping_isolated_flag(self):
+        """Test --housekeeping-isolated flag makes housekeeping partition=isolated"""
+        result = subprocess.run([
+            sys.executable, './tuna-cmd.py', 'isolate',
+            '-c', '0-1', '--cpuset', 'test_iso',
+            '--cpuset-housekeeping', 'test_hk_iso', '2-3',
+            '--housekeeping-isolated'
+        ], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, f"Command failed: {result.stderr}")
+        self.assertIn('test_iso', result.stdout)
+        self.assertIn('test_hk_iso', result.stdout)
+
+        # Verify both cpusets exist
+        self.assertTrue(os.path.exists('/sys/fs/cgroup/test_iso'))
+        self.assertTrue(os.path.exists('/sys/fs/cgroup/test_hk_iso'))
+
+        # Both should have partition=isolated when --housekeeping-isolated is used
+        with open('/sys/fs/cgroup/test_iso/cpuset.cpus.partition') as f:
+            self.assertEqual(f.read().strip(), 'isolated')
+
+        with open('/sys/fs/cgroup/test_hk_iso/cpuset.cpus.partition') as f:
             self.assertEqual(f.read().strip(), 'isolated')
 
     def test_isolate_housekeeping_without_cpuset_error(self):

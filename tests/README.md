@@ -12,7 +12,7 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 # Run all non-root tests only (45 tests)
 make tests
 
-# Run ALL tests (all 158 tests, requires sudo for root-required tests)
+# Run ALL tests (all 159 tests, requires sudo for root-required tests)
 make test-all
 
 # Run specific test module
@@ -37,7 +37,7 @@ make tests
 # or
 make unit-tests
 
-# Using make (ALL tests including root-required tests, 158 tests)
+# Using make (ALL tests including root-required tests, 159 tests)
 make test-all
 
 # Using the test runner directly (non-root tests only)
@@ -186,7 +186,7 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Note: TestCpusetsInit (5 tests) and TestNumaDetection (6 tests) run without root, see non-root section
   - Run: `sudo python3 -m unittest tests.test_cpuset -v` (runs all 43 tests with root)
 
-- **test_cpuset_cli.py** (50 tests) - CLI command tests
+- **test_cpuset_cli.py** (51 tests) - CLI command tests
   - TestGetNextTunaCpusetName: Auto-naming logic (tuna0, tuna1, gap-filling)
   - TestCpusetCreateCLI: Create command with auto/custom names, --isolated, and NUMA auto-detection/override
   - TestCpusetListCLI: List command with --pattern, --verbose, --skip-empty
@@ -196,9 +196,11 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - TestCpusetStatusCLI: Status command for system-wide cpuset overview
   - TestCpusetModifyCLI: Modify command with --add-cpus, --remove-cpus, --memory-nodes, --isolated/--no-isolated
   - TestTunaMoveCpusetCLI: Integration of --cpuset with tuna move command (5 tests)
-  - TestTunaIsolateCpusetCLI: Integration of --cpuset with tuna isolate command (8 tests)
+  - TestTunaIsolateCpusetCLI: Integration of --cpuset with tuna isolate command (9 tests)
     - Tests cpuset-based CPU isolation with isolated and housekeeping cpusets
-    - Verifies partition types, CPU assignments, and process migration
+    - Verifies partition types: isolated cpuset uses partition=isolated, housekeeping uses partition=member by default
+    - Tests --housekeeping-isolated flag to override default and make housekeeping partition=isolated
+    - Verifies CPU assignments and process migration
     - Tests error handling and backward compatibility
   - TestTunaRunCpusetCLI: Integration of --cpuset with tuna run command (5 tests)
     - test_run_with_cpuset_basic: Verifies running commands in cpusets
@@ -242,7 +244,7 @@ Tests are organized using Python's `unittest` framework. Each test file contains
     - test_save_skips_system_cpusets: Verify system cpuset filtering
   - Run: `sudo python3 -m unittest tests.test_save_apply -v`
 
-**Total: 158 tests** (45 non-root + 113 root-required)
+**Total: 159 tests** (45 non-root + 114 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -301,7 +303,7 @@ These tests require root to create/manipulate cgroups:
    - Test task migration between cpusets
    - All tests clean up created cpusets in tearDown()
 
-2. **Cpuset CLI tests** (50 tests) test command-line interface functions
+2. **Cpuset CLI tests** (51 tests) test command-line interface functions
    - Test cpuset create/list/destroy/move/show/status/modify commands
    - Verify auto-naming logic (tuna0, tuna1, etc.)
    - Test NUMA-aware memory node auto-detection and manual override
@@ -309,7 +311,8 @@ These tests require root to create/manipulate cgroups:
    - Test process migration with --pids and --threads
    - Test cpuset modification with --add-cpus, --remove-cpus, --memory-nodes, --isolated
    - Test tuna move --cpuset integration (5 tests)
-   - Test tuna isolate --cpuset integration (8 tests) - cpuset-based CPU isolation
+   - Test tuna isolate --cpuset integration (9 tests) - cpuset-based CPU isolation
+   - Test --housekeeping-isolated flag to override default partition=member for housekeeping
    - Test tuna run --cpuset integration (5 tests) - running commands in cpusets
    - All tests clean up created cpusets afterwards
 
@@ -462,9 +465,9 @@ Ran 45 tests in 0.XXXs
 OK (skipped=102)
 ```
 
-### All Tests Including Root-Required (158 tests)
+### All Tests Including Root-Required (159 tests)
 
-Running with sudo will run all 158 tests:
+Running with sudo will run all 159 tests:
 
 ```bash
 $ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
@@ -474,12 +477,12 @@ test_cpuset_path (test_cpuset.TestCpusetsInit) ... ok
 ... (32 cpuset module tests)
 test_first_name_is_tuna0 (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
 test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
-... (50 cpuset CLI tests)
+... (51 cpuset CLI tests)
 ... (6 show_threads --cpuset tests)
 ... (4 show_threads -G display tests)
 
 ----------------------------------------------------------------------
-Ran 158 tests in X.XXXs
+Ran 159 tests in X.XXXs
 
 OK
 ```

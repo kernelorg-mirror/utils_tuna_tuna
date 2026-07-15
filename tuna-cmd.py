@@ -181,7 +181,9 @@ def gen_parser():
                         metavar='NAME', default=None,
                         help='Use cpusets for isolation with optional name (default: tuna_isolated, partition=isolated)')
     isolate.add_argument('--cpuset-housekeeping', nargs='+', metavar='...',
-                        help='Create housekeeping cpuset: [NAME] CPU-LIST (default name: tuna_housekeeping, partition=isolated)')
+                        help='Create housekeeping cpuset: [NAME] CPU-LIST (default name: tuna_housekeeping, partition=member)')
+    isolate.add_argument('--housekeeping-isolated', action='store_true',
+                        help='Make housekeeping cpuset use partition=isolated instead of member (requires --cpuset-housekeeping)')
 
     include_group = include.add_mutually_exclusive_group(required=True)
     include_group.add_argument('-c', '--cpus', **MODS['cpus'])
@@ -1694,7 +1696,9 @@ def main():
                     hk_cpuset = cpuset.Cpuset(housekeeping_name)
                     hk_cpuset.write_memnode(hk_numa)
                     hk_cpuset.assign_cpus(housekeeping_cpus)
-                    hk_cpuset.write_cpu_exclusive(True)  # partition=isolated
+                    # Default to partition=member (False) unless --housekeeping-isolated specified
+                    hk_isolated = getattr(args, 'housekeeping_isolated', False)
+                    hk_cpuset.write_cpu_exclusive(hk_isolated)
 
                     # Migrate processes from root to housekeeping
                     print(f"Migrating processes to housekeeping cpuset...")
