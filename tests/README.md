@@ -12,7 +12,7 @@ This directory contains the test suite for tuna, using Python's `unittest` frame
 # Run all non-root tests only (45 tests)
 make tests
 
-# Run ALL tests (all 146 tests, requires sudo for root-required tests)
+# Run ALL tests (all 158 tests, requires sudo for root-required tests)
 make test-all
 
 # Run specific test module
@@ -37,7 +37,7 @@ make tests
 # or
 make unit-tests
 
-# Using make (ALL tests including root-required tests, 146 tests)
+# Using make (ALL tests including root-required tests, 158 tests)
 make test-all
 
 # Using the test runner directly (non-root tests only)
@@ -168,7 +168,7 @@ Tests are organized using Python's `unittest` framework. Each test file contains
   - Tests edge cases: empty string and None inputs
   - Run: `python3 -m unittest tests.test_show_threads_cgroups.TestExtractCpusetName -v`
 
-#### Root-Required Tests (102 tests)
+#### Root-Required Tests (114 tests)
 
 - **test_process_blocklist.py** (2 tests) - Process blocklist root tests
   - Tests actual blocking of systemd from being moved to cpusets
@@ -226,7 +226,23 @@ Tests are organized using Python's `unittest` framework. Each test file contains
     - test_cgroups_displays_system_slice_shortened: Verifies system.slice shows shortened name
   - Run: `sudo python3 -m unittest tests.test_show_threads_cgroups.TestShowThreadsCgroupsDisplay -v`
 
-**Total: 146 tests** (45 non-root + 101 root-required)
+- **test_save_apply.py** (12 tests) - save/apply cpuset configuration tests
+  - TestSaveApply: Tests cpuset save and apply functionality
+    - test_save_creates_yaml_file: Verify save creates output file
+    - test_save_captures_all_cpusets: Verify all user cpusets are saved
+    - test_save_captures_partition_types: Verify isolated vs member preserved
+    - test_save_captures_cpu_ranges: Verify CPU assignments preserved
+    - test_apply_recreates_cpusets: Verify apply recreates from YAML
+    - test_apply_preserves_partition_types: Verify partition types restored
+    - test_apply_preserves_cpu_assignments: Verify CPU assignments restored
+    - test_apply_with_existing_cpusets_warns: Verify idempotent operation
+    - test_apply_missing_file_returns_error: Error handling for missing files
+    - test_roundtrip_preserves_configuration: Full save→destroy→apply→verify
+    - test_save_with_no_cpusets: Handle empty cpuset case gracefully
+    - test_save_skips_system_cpusets: Verify system cpuset filtering
+  - Run: `sudo python3 -m unittest tests.test_save_apply -v`
+
+**Total: 158 tests** (45 non-root + 113 root-required)
 
 ### Test Requirements: Root vs Non-Root
 
@@ -275,7 +291,7 @@ These tests run without root privileges:
 - Tests are fast and don't affect the running system
 - Tests verify both happy path (with mocks) and error path (with real EPERM)
 
-#### Root-Required Tests (102 tests)
+#### Root-Required Tests (114 tests)
 
 These tests require root to create/manipulate cgroups:
 
@@ -446,9 +462,9 @@ Ran 45 tests in 0.XXXs
 OK (skipped=102)
 ```
 
-### All Tests Including Root-Required (146 tests)
+### All Tests Including Root-Required (158 tests)
 
-Running with sudo will run all 146 tests:
+Running with sudo will run all 158 tests:
 
 ```bash
 $ sudo python3 -m unittest discover -s tests -p "test_*.py" -v
@@ -463,7 +479,7 @@ test_sequential_naming (test_cpuset_cli.TestGetNextTunaCpusetName) ... ok
 ... (4 show_threads -G display tests)
 
 ----------------------------------------------------------------------
-Ran 146 tests in X.XXXs
+Ran 158 tests in X.XXXs
 
 OK
 ```
@@ -480,12 +496,13 @@ The test suite includes:
 - **show_threads --cpuset help test**: CLI documentation verification (read-only)
 - **Cpuset name extraction tests**: Cgroup path parsing logic (pure function testing)
 
-### Integration Tests (102 tests - require root)
+### Integration Tests (114 tests - require root)
 - **Process blocklist tests**: Test blocklist protection (2 root-required tests)
 - **Cpuset module tests**: Test interaction with cgroup v2 subsystem
 - **Cpuset CLI tests**: Test command-line interface integration
 - **show_threads --cpuset tests**: Test process filtering by cpuset membership
 - **show_threads -G display tests**: Test cpuset name display in cgroups output
+- **Save/apply tests**: Test cpuset configuration save and restore functionality
 
 Future test categories might include:
 - **System tests** - Full end-to-end tests requiring CPU affinity operations
@@ -510,7 +527,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ### Root-Required Tests (Optional for CI)
 
-The cpuset tests (102 tests) can run in CI with special setup:
+The cpuset tests (114 tests) can run in CI with special setup:
 - Requires root access or privileged containers
 - Requires cgroup v2 support
 - May need dedicated test runners with appropriate permissions
