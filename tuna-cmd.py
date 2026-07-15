@@ -1842,6 +1842,12 @@ def main():
             parser.print_help()
             return
 
+        # Disable IBUS to avoid warnings when running as root
+        os.environ['GTK_IM_MODULE'] = 'gtk-im-context-simple'
+
+        # Disable translations - po files are outdated and GUI is being redesigned
+        os.environ['LANGUAGE'] = 'C'
+
         try:
             from tuna import tuna_gui
         except ImportError:

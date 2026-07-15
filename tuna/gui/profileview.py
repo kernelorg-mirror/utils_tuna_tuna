@@ -134,7 +134,7 @@ class profileview:
             if not self.config.loadDirect(self.temp):
                 self.commonview.updateCommonView()
                 self.config.updateDefault(self.config.cacheFileName)
-                self.frame.show()
+                # self.frame.show()  # Disabled - Profile management tab hidden
             else:
                 self.frame.hide()
         except RuntimeError as e:
@@ -151,7 +151,7 @@ class profileview:
                     if val[0] == self.config.config['lastfile']:
                         self.configFileTree.set_cursor(val.path[0])
                 self.commonview.updateCommonView()
-                self.frame.show()
+                # self.frame.show()  # Disabled - Profile management tab hidden
             else:
                 self.frame.hide()
         except RuntimeError as e:
