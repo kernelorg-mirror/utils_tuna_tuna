@@ -300,7 +300,7 @@ class TestCpusetDestroyCLI(unittest.TestCase):
         self.assertTrue(os.path.exists(path))
 
         # Destroy it (without force, no tasks)
-        cpuset_destroy(name='test_destroy_single', pattern=None, force=False,
+        cpuset_destroy(names=['test_destroy_single'], pattern=None, force=False,
                        include_empty=True, recursive=True)
 
         # Should be gone
@@ -317,7 +317,7 @@ class TestCpusetDestroyCLI(unittest.TestCase):
         self.created_cpusets.extend(['test_destroy_bulk_1', 'test_destroy_bulk_2'])
 
         # Destroy by pattern
-        cpuset_destroy(name=None, pattern='test_destroy_bulk_*', force=True,
+        cpuset_destroy(names=None, pattern='test_destroy_bulk_*', force=True,
                        include_empty=True, recursive=False)
 
         # Should be gone
@@ -339,7 +339,7 @@ class TestCpusetDestroyCLI(unittest.TestCase):
         self.created_cpusets.append('test_destroy_empty')
 
         # Destroy with default (include_empty=False, which skips empty)
-        cpuset_destroy(name=None, pattern='test_destroy_*', force=True,
+        cpuset_destroy(names=None, pattern='test_destroy_*', force=True,
                        include_empty=False, recursive=False)
 
         # Non-empty should be destroyed
