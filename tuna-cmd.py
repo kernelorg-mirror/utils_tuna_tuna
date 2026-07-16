@@ -324,13 +324,13 @@ def gen_parser():
 
     # cpuset save
     cpuset_save = cpuset_subparser.add_parser('save', description='Save cpuset configuration to YAML profile', help='Save cpuset configuration')
-    cpuset_save.add_argument('filename', nargs='?', default='tuna-profile.yaml',
-                             help='Output YAML file (default: tuna-profile.yaml)')
+    cpuset_save.add_argument('filename', nargs='?', default='cpuset-profile.yaml',
+                             help='Output YAML file (default: cpuset-profile.yaml)')
 
     # cpuset apply
     cpuset_apply = cpuset_subparser.add_parser('apply', description='Apply cpuset configuration from YAML profile', help='Apply cpuset configuration')
-    cpuset_apply.add_argument('filename', nargs='?', default='tuna-profile.yaml',
-                              help='Input YAML file (default: tuna-profile.yaml)')
+    cpuset_apply.add_argument('filename', nargs='?', default='cpuset-profile.yaml',
+                              help='Input YAML file (default: cpuset-profile.yaml)')
     cpuset_apply.add_argument('-v', '--verbose', action='store_true',
                               help='Print detailed progress messages')
 
