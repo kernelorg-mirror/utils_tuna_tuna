@@ -1704,7 +1704,7 @@ def main():
                     print(f"Migrating processes to housekeeping cpuset...")
                     tm = cpuset.TaskMigrate(cpusets_init, hk_cpuset)
                     migrated, failed = tm.migrate()
-                    print(f"Migrated {migrated} processes to '{housekeeping_name}' (failed: {failed})")
+                    print(f"Migrated {migrated} processes to '{housekeeping_name}' ({failed} kernel threads skipped)")
 
             except Exception as e:
                 print(f"Error creating cpusets: {e}", file=sys.stderr)
