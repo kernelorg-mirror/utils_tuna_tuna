@@ -104,6 +104,20 @@ class HelpMessageParser(argparse.ArgumentParser):
         self.print_help()
         sys.exit(2)
 
+def get_default_cpuset_profile():
+    """Get default cpuset profile filename based on execution context.
+
+    Returns:
+        str: Default profile path
+        - './cpuset-profile.yaml' when running from dev (tuna-cmd.py or tuna-cmd)
+        - '/etc/tuna/cpuset-profile.yaml' when running from production (tuna)
+    """
+    script_name = os.path.basename(sys.argv[0])
+    if script_name in ('tuna-cmd.py', 'tuna-cmd'):
+        return 'cpuset-profile.yaml'
+    else:
+        return '/etc/tuna/cpuset-profile.yaml'
+
 def gen_parser():
 
 
@@ -324,13 +338,14 @@ def gen_parser():
 
     # cpuset save
     cpuset_save = cpuset_subparser.add_parser('save', description='Save cpuset configuration to YAML profile', help='Save cpuset configuration')
-    cpuset_save.add_argument('filename', nargs='?', default='cpuset-profile.yaml',
-                             help='Output YAML file (default: cpuset-profile.yaml)')
+    default_profile = get_default_cpuset_profile()
+    cpuset_save.add_argument('filename', nargs='?', default=default_profile,
+                             help=f'Output YAML file (default: {default_profile})')
 
     # cpuset apply
     cpuset_apply = cpuset_subparser.add_parser('apply', description='Apply cpuset configuration from YAML profile', help='Apply cpuset configuration')
-    cpuset_apply.add_argument('filename', nargs='?', default='cpuset-profile.yaml',
-                              help='Input YAML file (default: cpuset-profile.yaml)')
+    cpuset_apply.add_argument('filename', nargs='?', default=default_profile,
+                              help=f'Input YAML file (default: {default_profile})')
     cpuset_apply.add_argument('-v', '--verbose', action='store_true',
                               help='Print detailed progress messages')
 
