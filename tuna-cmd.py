@@ -118,6 +118,36 @@ def get_default_cpuset_profile():
     else:
         return '/etc/tuna/cpuset-profile.yaml'
 
+def resolve_cpuset_profile_path(filename):
+    """Resolve cpuset profile path by searching in standard locations.
+
+    Args:
+        filename: User-provided filename or path
+
+    Returns:
+        str: Resolved absolute path if file exists, otherwise original filename
+
+    Search order for relative paths:
+        1. Current directory (./filename)
+        2. /etc/tuna/filename
+    Absolute paths are returned as-is.
+    """
+    # If absolute path, use it directly
+    if os.path.isabs(filename):
+        return filename
+
+    # Try current directory first
+    if os.path.exists(filename):
+        return filename
+
+    # Try /etc/tuna/ as fallback
+    etc_path = os.path.join('/etc/tuna', filename)
+    if os.path.exists(etc_path):
+        return etc_path
+
+    # Return original filename (will produce meaningful error if not found)
+    return filename
+
 def gen_parser():
 
 
@@ -404,8 +434,11 @@ def apply_cpusets_cmd(filename, verbose=False):
         print("Error: cgroup v2 cpusets not supported on this system", file=sys.stderr)
         sys.exit(1)
 
+    # Resolve filename (search current dir, then /etc/tuna/)
+    resolved_path = resolve_cpuset_profile_path(filename)
+
     # Apply cpusets using profile module (passes cpuset module for code reuse)
-    num_applied, num_warnings, num_errors = profile.apply_cpusets(filename, cpuset, verbose)
+    num_applied, num_warnings, num_errors = profile.apply_cpusets(resolved_path, cpuset, verbose)
 
     # Print summary
     if num_applied > 0:
