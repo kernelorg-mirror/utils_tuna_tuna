@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuna"
-version = "0.20"
+dynamic = ["version"]
 description = "Application tuning GUI"
 license = "GPL-2.0-only"
 authors = [
@@ -36,6 +36,9 @@ Source = "https://git.kernel.org/pub/scm/utils/tuna/tuna.git/"
 [project.scripts]
 tuna = "tuna.tuna:main"
 oscilloscope = "tuna.oscilloscope:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "tuna.version.TUNA_VERSION"}
 
 [tool.setuptools.packages.find]
 include = ["tuna*"]

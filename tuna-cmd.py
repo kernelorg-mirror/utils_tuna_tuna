@@ -23,6 +23,7 @@ import tuna.tuna_sched as tuna_sched
 import procfs
 from tuna import tuna, sysfs, utils
 from tuna import cpuset
+from tuna.version import TUNA_VERSION
 import logging
 import time
 import shutil
@@ -162,7 +163,7 @@ def gen_parser():
     MODS = {
             "logging": dict(dest='loglevel', metavar='LOG-LEVEL', type=get_loglevel, help="Log application details to file for given LOG-LEVEL"),
             "debug" : dict(action='store_true', dest='debug', help='Print DEBUG level logging details to console'),
-            "version": dict(action='version', version='0.20', help="show version"),
+            "version": dict(action='version', version=TUNA_VERSION, help="show version"),
             "warn": dict(action='store_true', dest='warn', help='Warn when thread/IRQ patterns match nothing'),
             "threads": dict(dest='thread_list', default='', metavar='THREAD-LIST', type=str, help="THREAD-LIST affected by commands"),
             "irqs": dict(dest='irq_list', default='', metavar='IRQ-LIST', type=str, help="IRQ-LIST affect by commands"),

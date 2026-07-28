@@ -5,6 +5,9 @@ import sysconfig
 from os.path import isfile, relpath
 from setuptools import setup
 
+# Get the tuna version from a single source
+from tuna.version import TUNA_VERSION
+
 if isfile("MANIFEST"):
     os.unlink("MANIFEST")
 
@@ -16,7 +19,7 @@ if SCHEME not in sysconfig.get_scheme_names():
 PYTHONLIB = relpath(sysconfig.get_path('platlib', SCHEME), '/usr')
 
 setup(name="tuna",
-      version = "0.20",
+      version = TUNA_VERSION,
       description = "Application tuning GUI",
       author = "Arnaldo Carvalho de Melo, John Kacur",
       author_email = "acme@redhat.com, jkacur@redhat.com",
