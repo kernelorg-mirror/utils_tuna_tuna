@@ -9,6 +9,7 @@ including cpuset definitions.
 """
 
 import datetime
+import os
 import sys
 from ruamel.yaml import YAML
 
@@ -64,16 +65,29 @@ def save_cpusets(filename, get_cpusets_info_func):
     yaml.default_flow_style = False
     yaml.width = 4096  # Avoid line wrapping
 
-    with open(filename, 'w') as f:
-        # Write header comments
-        f.write("# Tuna RT System Profile - Cpuset Configuration\n")
-        f.write(f"# Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        f.write("#\n")
-        f.write("# This file can be applied with: tuna cpuset apply <filename>\n")
-        f.write("#\n\n")
+    try:
+        # Create parent directories if they don't exist
+        parent_dir = os.path.dirname(filename)
+        if parent_dir:  # Only if filename has a directory component
+            os.makedirs(parent_dir, exist_ok=True)
 
-        # Write YAML structure
-        yaml.dump(profile, f)
+        with open(filename, 'w') as f:
+            # Write header comments
+            f.write("# Tuna RT System Profile - Cpuset Configuration\n")
+            f.write(f"# Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+            f.write("#\n")
+            f.write("# This file can be applied with: tuna cpuset apply <filename>\n")
+            f.write("#\n\n")
+
+            # Write YAML structure
+            yaml.dump(profile, f)
+
+    except PermissionError:
+        print(f"Error: Permission denied writing to '{filename}'", file=sys.stderr)
+        return 0
+    except OSError as e:
+        print(f"Error writing profile to '{filename}': {e}", file=sys.stderr)
+        return 0
 
     return len(cpuset_entries)
 
@@ -144,7 +158,6 @@ def apply_cpusets(filename, cpuset_module, verbose=False):
 
         try:
             # Check if cpuset already exists
-            import os
             cpuset_path = os.path.join('/sys/fs/cgroup', name)
             if os.path.exists(cpuset_path):
                 print(f"Warning: Cpuset '{name}' already exists, skipping", file=sys.stderr)
