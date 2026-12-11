@@ -386,6 +386,7 @@ def parse_irq_affinity_filename(filename, nr_cpus):
             print("This operation is not supported on s390", file=sys.stderr)
             print(f"tuna: {err}", file=sys.stderr)
             sys.exit(2)
+        raise
 
     line = f.readline()
     f.close()
@@ -456,6 +457,14 @@ def isolate_cpus(cpus, nr_cpus):
                     if err.args[0] == errno.EINVAL:
                         print("Function:", fname, ",", err.strerror, file=sys.stderr)
                         sys.exit(2)
+                    if err.args[0] == errno.EBUSY:
+                        comm = threads[tid].stat["comm"]
+                        print(f'Warning: Unable to isolate tid {tid} [{comm}]')
+                        continue
+                    if err.args[0] == errno.EPERM:
+                        comm = threads[tid].stat["comm"]
+                        print(f'Warning: Unable to isolate tid {tid} [{comm}]')
+                        continue
                     raise err
 
     del ps
@@ -463,15 +472,37 @@ def isolate_cpus(cpus, nr_cpus):
     # Now isolate it from IRQs too
     irqs = procfs.interrupts()
     previous_irq_affinities = {}
+    unmoved_irqs = []
     for irq in list(irqs.keys()):
         # LOC, NMI, TLB, etc
         if "affinity" not in irqs[irq]:
             continue
-        affinity = irqs[irq]["affinity"]
+        # procfs parses /proc/interrupts with one column per online CPU, so a
+        # mask that also references offline CPUs (common when some are
+        # offlined) is truncated there. Read the file at nr_cpus so the
+        # 'before' masks recorded below match the width used by callers that
+        # save and restore them. An IRQ that disappeared since interrupts()
+        # was read keeps the procfs value instead of aborting isolation.
+        try:
+            affinity = parse_irq_affinity_filename(f"{irq}/smp_affinity", nr_cpus)
+        except OSError:
+            affinity = irqs[irq]["affinity"]
         if set(affinity).intersection(set(cpus)):
             previous_irq_affinities[irq] = copy.copy(affinity)
             affinity = affinity_remove_cpus(affinity, cpus, nr_cpus)
-            set_irq_affinity(int(irq), procfs.hexbitmask(affinity, nr_cpus))
+            try:
+                moved = set_irq_affinity(int(irq), procfs.hexbitmask(affinity, nr_cpus))
+            except OSError:
+                moved = False
+            if not moved:
+                # Managed IRQs (e.g. per-queue NIC/NVMe vectors) reject writes
+                unmoved_irqs.append(int(irq))
+
+    if unmoved_irqs:
+        print("Warning: Unable to move IRQs away from CPUs "
+              f"{collapse_cpulist(cpus)}: "
+              f"{','.join(str(i) for i in sorted(unmoved_irqs))}",
+              file=sys.stderr)
 
     affinity = parse_irq_affinity_filename("default_smp_affinity", nr_cpus)
     affinity = affinity_remove_cpus(affinity, cpus, nr_cpus)
